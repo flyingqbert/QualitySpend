@@ -385,7 +385,7 @@ class FakeQualitySpendData(
     }
 }
 
-/** Sample color slots like the server's: the 6 biggest by spending (here, November's) get 0..5, the rest share "Other". */
+/** Sample color slots like the server's: the 10 biggest by spending (here, November's) get 0..9, the rest share "Other". */
 internal fun List<BudgetLine>.withColorSlots(rank: List<BudgetLine> = this): List<BudgetLine> {
     val slots = rank.filter { it.spent.cents > 0 }.sortedByDescending { it.spent.cents }.take(CategoryColors.SLOTS)
         .withIndex().associate { (i, l) -> l.categoryId to i }

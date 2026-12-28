@@ -114,5 +114,5 @@ export function SpendingBar({ spentText, monthTitle, segments, selected, onSelec
   );
 }
 
-/** The server's `colorSlot` 0–5 → series 1–6; null (or anything else) → gray "Other". */
-export const seriesColor = (slot: number | null) => (slot !== null && slot >= 0 && slot < 6 ? `var(--series-${slot + 1})` : "var(--series-other)");
+/** The server's `colorSlot` 0–9 → series 1–10; null (or anything else) → gray "Other". */
+export const seriesColor = (slot: number | null) => (slot !== null && slot >= 0 && slot < 10 ? `var(--series-${slot + 1})` : "var(--series-other)");

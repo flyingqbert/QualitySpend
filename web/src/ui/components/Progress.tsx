@@ -73,10 +73,10 @@ export interface BudgetRowModel {
 
 /**
  * Twin of CategorySwatch: the 10px square tying a Budgets row (or a table row) to its piece of the spending bar,
- * series color 1–6 for the server's `colorSlot` 0–5, gray for "Other". Decorative: the row says the name.
+ * series color 1–10 for the server's `colorSlot` 0–9, gray for "Other". Decorative: the row says the name.
  */
 export function CategorySwatch({ slot }: { slot: number | null }) {
-  const color = slot !== null && slot >= 0 && slot < 6 ? `var(--series-${slot + 1})` : "var(--series-other)";
+  const color = slot !== null && slot >= 0 && slot < 10 ? `var(--series-${slot + 1})` : "var(--series-other)";
   return <span className={styles.swatch} style={{ background: color }} aria-hidden="true" />;
 }
 

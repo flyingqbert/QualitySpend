@@ -13,6 +13,8 @@ const THEME_DIR = join(
 );
 export const COLOR_KT = join(THEME_DIR, "Color.kt");
 export const THEME_KT = join(THEME_DIR, "Theme.kt");
+/** Category chart colors: shared `CategoryColors.SLOTS`. */
+export const SERIES_COLORS = 10;
 
 const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -42,12 +44,17 @@ function palette(source, name) {
   const b = body(source, name);
   const out = {};
   for (const m of b.matchAll(/(\w+)\s*=\s*Color\(0x([0-9A-Fa-f]{8})\)/g)) out[kebab(m[1])] = css(m[2]);
+  // `key = listOf(...)`, read to its matching ")" so the list may span lines.
   const list = (key) => {
-    const m = new RegExp(`${key}\\s*=\\s*listOf\\(([^)]*(?:\\)[^)]*)*?)\\),\\s*\\n`).exec(b);
-    return m ? colors(m[1]) : null;
+    const m = new RegExp(`\\b${key}\\s*=\\s*listOf\\(`).exec(b);
+    if (!m) return null;
+    let depth = 1;
+    let i = m.index + m[0].length;
+    for (; i < b.length && depth > 0; i++) depth += b[i] === "(" ? 1 : b[i] === ")" ? -1 : 0;
+    return colors(b.slice(m.index + m[0].length, i - 1));
   };
   const series = list("series");
-  if (!series || series.length !== 6) throw new Error(`${name}: expected 6 series colors`);
+  if (!series || series.length !== SERIES_COLORS) throw new Error(`${name}: expected ${SERIES_COLORS} series colors`);
   series.forEach((c, i) => (out[`series-${i + 1}`] = c));
   // People default to series[5] (violet) and series[1] (green) unless overridden.
   const people = list("people") ?? [series[5], series[1]];

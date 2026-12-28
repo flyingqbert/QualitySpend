@@ -58,7 +58,7 @@ struct CatalogContent: View {
                 }
             }
             HStack(spacing: QsSpacing.xs) {
-                ForEach(0..<6, id: \.self) { slot in Rectangle().fill(QsColors.category(slot)).frame(height: 12) }
+                ForEach(QsColors.series.indices, id: \.self) { slot in Rectangle().fill(QsColors.category(slot)).frame(height: 12) }
                 Rectangle().fill(QsColors.seriesOther).frame(height: 12)
             }
             .clipShape(Capsule())

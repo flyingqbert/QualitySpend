@@ -74,7 +74,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -161,10 +161,10 @@
           "text": "Gas & transit · $168.22 · 8% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of spending"
         }
       ],
       "budgetedSpentText": "$2,184.37",
@@ -206,10 +206,10 @@
           "text": "Gas & transit · $168.22 · 8% of budgeted spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of budgeted spending"
         }
       ],
       "lines": [
@@ -359,7 +359,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -479,6 +479,12 @@
           "text": "Household · $211.05 · 9% of spending"
         },
         {
+          "key": "cat-entertainment",
+          "colorSlot": 6,
+          "share": 0.04271785169839859,
+          "text": "Entertainment · $97.48 · 4% of spending"
+        },
+        {
           "key": "cat-pets",
           "colorSlot": 5,
           "share": 4.382216866360977E-5,
@@ -487,8 +493,8 @@
         {
           "key": "other",
           "colorSlot": null,
-          "share": 0.15915335714817047,
-          "text": "Other · $363.18 · 16% of spending · 3 categories"
+          "share": 0.11643550544977188,
+          "text": "Other · $265.70 · 12% of spending · 2 categories"
         }
       ],
       "budgetedSpentText": "$2,184.47",
@@ -524,6 +530,12 @@
           "text": "Household · $211.05 · 10% of budgeted spending"
         },
         {
+          "key": "cat-entertainment",
+          "colorSlot": 6,
+          "share": 0.044624097645282745,
+          "text": "Entertainment · $97.48 · 4% of budgeted spending"
+        },
+        {
           "key": "cat-pets",
           "colorSlot": 5,
           "share": 4.577769504976459E-5,
@@ -532,8 +544,8 @@
         {
           "key": "other",
           "colorSlot": null,
-          "share": 0.12163133174180984,
-          "text": "Other · $265.70 · 12% of budgeted spending · 2 categories"
+          "share": 0.0770072340965271,
+          "text": "Other · $168.22 · 8% of budgeted spending · 1 category"
         }
       ],
       "lines": [
@@ -713,7 +725,7 @@
             "spentCents": 0,
             "remainingCents": 15000,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 0
           },
@@ -912,7 +924,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -999,10 +1011,10 @@
           "text": "Gas & transit · $168.22 · 6% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.032547906041145325,
-          "text": "Other · $97.48 · 3% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 3% of spending"
         }
       ],
       "budgetedSpentText": "$2,994.97",
@@ -1044,10 +1056,10 @@
           "text": "Gas & transit · $168.22 · 6% of budgeted spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.032547906041145325,
-          "text": "Other · $97.48 · 3% of budgeted spending · 1 category"
+          "text": "Entertainment · $97.48 · 3% of budgeted spending"
         }
       ],
       "lines": [
@@ -1197,7 +1209,7 @@
             "spentCents": 0,
             "remainingCents": null,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "no_budget",
             "percent": null
           },
@@ -1410,7 +1422,7 @@
             "spentCents": 0,
             "remainingCents": null,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "no_budget",
             "percent": null
           },
@@ -1652,7 +1664,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -1752,10 +1764,16 @@
           "text": "Gas & transit · $168.22 · 8% of spending"
         },
         {
+          "key": "cat-entertainment",
+          "colorSlot": 6,
+          "share": 0.04438232257962227,
+          "text": "Entertainment · $97.48 · 4% of spending"
+        },
+        {
           "key": "other",
           "colorSlot": null,
-          "share": 0.04984588176012039,
-          "text": "Other · $109.48 · 5% of spending · 2 categories"
+          "share": 0.005463560111820698,
+          "text": "Other · $12.00 · 1% of spending · 1 category"
         }
       ],
       "budgetedSpentText": "$2,184.37",
@@ -1797,10 +1815,10 @@
           "text": "Gas & transit · $168.22 · 8% of budgeted spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of budgeted spending"
         }
       ],
       "lines": [
@@ -1960,7 +1978,7 @@
             "spentCents": 9748,
             "remainingCents": -9748,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "over",
             "percent": 100
           },
@@ -2036,10 +2054,10 @@
           "text": "Gas & transit · $168.22 · 8% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of spending"
         }
       ],
       "budgetedSpentText": "$0",
@@ -2191,7 +2209,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -2278,10 +2296,10 @@
           "text": "Gas & transit · $168.22 · 8% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of spending"
         }
       ],
       "budgetedSpentText": "$2,184.37",
@@ -2323,10 +2341,10 @@
           "text": "Gas & transit · $168.22 · 8% of budgeted spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of budgeted spending"
         }
       ],
       "lines": [
@@ -2476,7 +2494,7 @@
             "spentCents": 9748,
             "remainingCents": null,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "no_budget",
             "percent": null
           },
@@ -2552,10 +2570,10 @@
           "text": "Gas & transit · $168.22 · 8% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of spending"
         }
       ],
       "budgetedSpentText": "$0",
@@ -2707,7 +2725,7 @@
             "spentCents": 9748,
             "remainingCents": null,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "no_budget",
             "percent": null
           },
@@ -2788,10 +2806,10 @@
           "text": "Gas & transit · $168.22 · 12% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.06759165227413177,
-          "text": "Other · $97.48 · 7% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 7% of spending"
         }
       ],
       "budgetedSpentText": "$0",
@@ -2943,7 +2961,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -3030,10 +3048,10 @@
           "text": "Gas & transit · $168.22 · 8% of spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of spending"
         }
       ],
       "budgetedSpentText": "$2,184.37",
@@ -3075,10 +3093,10 @@
           "text": "Gas & transit · $168.22 · 8% of budgeted spending"
         },
         {
-          "key": "other",
-          "colorSlot": null,
+          "key": "cat-entertainment",
+          "colorSlot": 6,
           "share": 0.0446261391043663,
-          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+          "text": "Entertainment · $97.48 · 4% of budgeted spending"
         }
       ],
       "lines": [

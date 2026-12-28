@@ -270,9 +270,18 @@ class BudgetInputTest {
         kotlin.test.assertEquals("Balance not reported yet", none.detailText)
     }
 
-    @Test fun `the spending bar is biggest first with six colors and the rest in Other`() {
+    @Test fun `the spending bar is biggest first, one color per colored category`() {
         val b = FakeQualitySpendData().budget
         assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school", "Household", "Gas & transit", "Entertainment"), b.linesBySpent().map { it.categoryName })
+        // Ten colors: all seven spending categories get one, so there's no "Other" piece.
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), b.spendingSegments().map { it.colorSlot })
+        assertEquals(10, com.qualityspend.shared.display.CategoryColors.SLOTS)
+    }
+
+    @Test fun `categories past the ten colors share the gray Other piece`() {
+        val fake = FakeQualitySpendData().budget
+        // The server gives no color past the tenth slot; here Entertainment stands in for that.
+        val b = fake.copy(lines = fake.lines.map { if (it.categoryName == "Entertainment") it.copy(colorSlot = null) else it })
         val segs = b.spendingSegments()
         assertEquals(listOf(0, 1, 2, 3, 4, 5, null), segs.map { it.colorSlot })
         assertEquals(SpendSegment.OTHER, segs.last().key)

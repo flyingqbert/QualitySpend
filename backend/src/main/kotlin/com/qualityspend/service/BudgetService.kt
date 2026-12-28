@@ -192,5 +192,5 @@ private const val SPENDING_LINES =
 internal val YEARS = 1900..2999
 
 /** How many categories get a chart color (the shared `CategoryColors` slots); the rest share "Other". */
-private const val CHART_COLORS = 6
+private const val CHART_COLORS = 10 // = shared CategoryColors.SLOTS
 

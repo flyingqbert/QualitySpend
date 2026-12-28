@@ -47,7 +47,7 @@ data class QsColors(
     val scrim: Color,
     val isDark: Boolean,
     /**
-     * Category chart colors, by the server's color slot (the categories with the most spending get 0..5). Only for
+     * Category chart colors, by the server's color slot (the categories with the most spending get 0..9). Only for
      * the spending bar and the squares that tie a row to it; never for state, never for text.
      */
     val series: List<Color>,
@@ -85,9 +85,12 @@ val LightQsColors = QsColors(
     onInverse = Color(0xFFFFFFFF),
     scrim = Color(0x6617181A),
     isDark = false,
-    // Validated (dataviz six checks) on #FFFFFF: CVD ΔE ≥ 9.1 between neighbours. Orange and red are left out:
-    // they'd read as warning (over budget) and danger.
-    series = listOf(Color(0xFF2A78D6), Color(0xFF1BAF7A), Color(0xFFEDA100), Color(0xFFE87BA4), Color(0xFF008300), Color(0xFF6250D6)),
+    // Slots 0-5 validated (dataviz six checks) on #FFFFFF: CVD ΔE ≥ 9.1 between neighbours. Slots 6-9 (cyan, magenta,
+    // olive, berry; Dec 2026) pass the lightness and chroma checks and don't lower the palette's worst normal-vision pair;
+    // with ten colors some pairs are close under CVD, so the row name and square next to each piece carry identity.
+    // Orange and red are left out: they'd read as warning (over budget) and danger.
+    series = listOf(Color(0xFF2A78D6), Color(0xFF1BAF7A), Color(0xFFEDA100), Color(0xFFE87BA4), Color(0xFF008300), Color(0xFF6250D6),
+        Color(0xFF0097B2), Color(0xFFB23FC2), Color(0xFF8A9A00), Color(0xFF9B3B74)),
     seriesOther = Color(0xFF9C9A92),
 )
 
@@ -117,7 +120,8 @@ val DarkQsColors = QsColors(
     scrim = Color(0x99000000),
     isDark = true,
     // The same hues stepped for #1B1C1F: CVD ΔE ≥ 8.4, all ≥ 3:1 on the surface.
-    series = listOf(Color(0xFF3987E5), Color(0xFF199E70), Color(0xFFC98500), Color(0xFFD55181), Color(0xFF0CA30C), Color(0xFF9085E9)),
+    series = listOf(Color(0xFF3987E5), Color(0xFF199E70), Color(0xFFC98500), Color(0xFFD55181), Color(0xFF0CA30C), Color(0xFF9085E9),
+        Color(0xFF1AA9C4), Color(0xFFBF5FD0), Color(0xFF98AA12), Color(0xFFA6488A)),
     seriesOther = Color(0xFF6E7075),
     // Person 1 = series violet #9085E9; person 2's green lifted from #199E70 to #2DBA86 for 3:1 on the surface.
     people = listOf(Color(0xFF9085E9), Color(0xFF2DBA86)),

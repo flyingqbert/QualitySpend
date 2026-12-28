@@ -81,7 +81,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   warning `#A9480A`/`#FBEBDD` **only** for over budget (including a bill's Left below $0), needs re-auth and Free to spend below $0,
   success `#1E6B45` **only** for Connected and Fully allocated, danger `#B3261E` **only** for
   actions that can't be undone (Delete account: `destructive = true` on `NavigationRow` / `QsPrimaryButton`),
-  chart colors (`QsColors.series`, 6 + gray "Other", server-assigned `colorSlot`) **only** for the Budgets spending bar
+  chart colors (`QsColors.series`, 10 + gray "Other", server-assigned `colorSlot`) **only** for the Budgets spending bar
   and the squares tying rows to it, and for the Retirement chart, timeline and person squares (`QsColors.person(slot)`).
   The 529 projection chart uses accent only: accent `#2153C4` for its line and markers, accent-soft `#E6ECFA` for its area (one series; never `QsColors.series`).
   The Spent card's graph (Overview) is accent only too: line, dot and daily bars accent, area accent-soft; last month is a dashed muted line.

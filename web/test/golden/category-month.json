@@ -74,7 +74,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -189,7 +189,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -304,7 +304,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -419,7 +419,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -534,7 +534,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -649,7 +649,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -764,7 +764,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -1094,7 +1094,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -1209,7 +1209,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },
@@ -1324,7 +1324,7 @@
             "spentCents": 9748,
             "remainingCents": 5252,
             "rollover": false,
-            "colorSlot": null,
+            "colorSlot": 6,
             "status": "under",
             "percent": 65
           },

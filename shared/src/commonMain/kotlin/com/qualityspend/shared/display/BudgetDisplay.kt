@@ -155,7 +155,7 @@ val BudgetMonth.hasBudgets: Boolean get() = totalBudget.cents > 0
 
 /** Chart colors for categories: [SLOTS] colors, given by the server ([BudgetLine.colorSlot]); the rest share "Other". */
 object CategoryColors {
-    const val SLOTS = 6
+    const val SLOTS = 10
 }
 
 /** The month's categories, most spent first (the order of the spending bar and the rows under it); ties by name. */

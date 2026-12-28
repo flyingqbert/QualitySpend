@@ -28,11 +28,12 @@ enum QsColors {
     static let onInverse = dyn(0xFFFFFF, 0x17181A)
     static let scrim = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.6) : rgb(0x17181A, alpha: 0.4) })
 
-    /// Category chart colors by the server's color slot (0...5). Validated for color-vision deficiency; orange and red
+    /// Category chart colors by the server's color slot (0...9). Validated for color-vision deficiency; orange and red
     /// are left out so they never read as warning or danger.
     static let series: [Color] = [
         dyn(0x2A78D6, 0x3987E5), dyn(0x1BAF7A, 0x199E70), dyn(0xEDA100, 0xC98500),
         dyn(0xE87BA4, 0xD55181), dyn(0x008300, 0x0CA30C), dyn(0x6250D6, 0x9085E9),
+        dyn(0x0097B2, 0x1AA9C4), dyn(0xB23FC2, 0xBF5FD0), dyn(0x8A9A00, 0x98AA12), dyn(0x9B3B74, 0xA6488A),
     ]
     static let seriesOther = dyn(0x9C9A92, 0x6E7075)
     /// Retirement person colors by slot (0, 1): violet and green; dark lifts the green to keep 3:1 on the surface.

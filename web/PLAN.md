@@ -113,7 +113,7 @@ Source of truth stays `ui/designsystem/` + CLAUDE.md. `web/src/ui/tokens.css`:
   --accent:#2153C4; --accent-soft:#E6ECFA; --on-accent:#FFFFFF; --success:#1E6B45;
   --warning:#A9480A; --warning-soft:#FBEBDD; --danger:#B3261E; --on-danger:#FFFFFF; --scrim:#17181A66;
   --series-1:#2A78D6; --series-2:#1BAF7A; --series-3:#EDA100; --series-4:#E87BA4; --series-5:#008300;
-  --series-6:#6250D6; --series-other:#9C9A92;          /* person 0 = series-6, person 1 = series-2 */
+  --series-6:#6250D6; --series-7:#0097B2; --series-8:#B23FC2; --series-9:#8A9A00; --series-10:#9B3B74; --series-other:#9C9A92;          /* person 0 = series-6, person 1 = series-2 */
   --r-card:12px; --r-control:8px; --r-pill:999px; --r-sheet:16px;
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
 }
