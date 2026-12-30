@@ -1,5 +1,7 @@
 # Account group headers: design plan (rev 2)
 
+**Superseded** by `design/account-list-hierarchy/plan.md` (header styling, lines and row heights).
+
 Status: plan, not built. Android + web, iOS later. Matt's fixed decision (not reopened): **option C** from
 `design/account-group-headers/options.html`: the group header title in Space Grotesk 600, more space above,
 **no hairline directly under the header** (rows below keep theirs), so each header reads as the start of a group.
