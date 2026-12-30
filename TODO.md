@@ -14,7 +14,7 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
   decisions and to-dos in [`TODO-public-launch.md`](TODO-public-launch.md).
 
 ## Build tools
-- **Upgrade to AGP 9** (with Gradle 9 and compileSdk 37), as its own change, not mixed with a feature. Not urgent: builds and Play
+- **Upgrade to AGP 9.1 or later** (with Gradle 9 and compileSdk 37), as its own change, not mixed with a feature. Not urgent: builds and Play
   uploads work.
   - **Why:** AGP 8.13.2's lint and R8 are older than our Kotlin 2.4.21 and can't read its metadata. Release builds print
     "Module was compiled with an incompatible version of Kotlin… expected version is 2.2.0" (from
@@ -23,8 +23,9 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
   - **It also unblocks** the libraries held back for it: newer AndroidX/Compose and OkHttp 5.5+ (now `strictly` 5.4.0 in `shared`
     and the app). See `android/ARCHITECTURE.md` › Versions.
   - **First check:** the AGP 9 version's lint and R8 support our Kotlin
-    (https://developer.android.com/studio/build/kotlin-d8-r8-versions), and Paparazzi (2.0.0-alpha05) and the Kotlin
-    Multiplatform plugin support AGP 9.
+    (https://developer.android.com/studio/build/kotlin-d8-r8-versions), and the Kotlin Multiplatform plugin supports it.
+  - **Moves with it:** Paparazzi to alpha05.1 or later (it needs AGP 9; expect to re-record snapshots), and the separate
+    `kotlin-android` plugin goes (AGP 9 has Kotlin built in).
   - **Done when:** both messages are gone from `:android:app:bundleRelease`, all tests and `verifyPaparazziDebug` pass, the iOS
     framework builds, the minified release runs signed in on a phone or emulator, and the pins in `CLAUDE.md` and
     `android/ARCHITECTURE.md` are updated.
