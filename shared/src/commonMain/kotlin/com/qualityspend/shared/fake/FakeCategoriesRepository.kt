@@ -66,6 +66,7 @@ internal class FakeCategoriesRepository(private val b: FakeBackend) : Categories
     }
     override suspend fun merge(id: String, intoId: String): ApiResult<Unit> {
         if (id == intoId) return ApiResult.Err(AppError.Validation("Can't merge a category into itself"))
+        b.bulk.allEdited()
         b.txns.update { l ->
             l.map { t ->
                 t.copy(

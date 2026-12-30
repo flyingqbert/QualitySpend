@@ -12,7 +12,8 @@
     "addLabel": "Add a label",
     "removeLabel": "Remove a label",
     "toolbarLabel": "Selected transactions",
-    "nothingChanged": "Nothing to change. The list may have changed."
+    "nothingChanged": "Nothing to change. The list may have changed.",
+    "onlySplits": "Split purchases keep their splits. Open one to change it."
   },
   "selectLabels": [
     {
@@ -72,6 +73,7 @@
       "selectAllMatching": "Select all 0 matching",
       "allMatchingSelected": "All 0 matching selected",
       "tooManyMatching": "0 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 0 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 0 as Groceries.",
       "labelAdded": "Added Kids to 0.",
       "labelRemoved": "Removed Kids from 0.",
@@ -87,6 +89,7 @@
       "selectAllMatching": "Select all 1 matching",
       "allMatchingSelected": "All 1 matching selected",
       "tooManyMatching": "1 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 1 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 1 as Groceries.",
       "labelAdded": "Added Kids to 1.",
       "labelRemoved": "Removed Kids from 1.",
@@ -102,6 +105,7 @@
       "selectAllMatching": "Select all 3 matching",
       "allMatchingSelected": "All 3 matching selected",
       "tooManyMatching": "3 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 3 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 3 as Groceries.",
       "labelAdded": "Added Kids to 3.",
       "labelRemoved": "Removed Kids from 3.",
@@ -117,6 +121,7 @@
       "selectAllMatching": "Select all 12 matching",
       "allMatchingSelected": "All 12 matching selected",
       "tooManyMatching": "12 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 12 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 12 as Groceries.",
       "labelAdded": "Added Kids to 12.",
       "labelRemoved": "Removed Kids from 12.",
@@ -132,6 +137,7 @@
       "selectAllMatching": "Select all 214 matching",
       "allMatchingSelected": "All 214 matching selected",
       "tooManyMatching": "214 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 214 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 214 as Groceries.",
       "labelAdded": "Added Kids to 214.",
       "labelRemoved": "Removed Kids from 214.",
@@ -147,6 +153,7 @@
       "selectAllMatching": "Select all 999 matching",
       "allMatchingSelected": "All 999 matching selected",
       "tooManyMatching": "999 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 999 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 999 as Groceries.",
       "labelAdded": "Added Kids to 999.",
       "labelRemoved": "Removed Kids from 999.",
@@ -162,6 +169,7 @@
       "selectAllMatching": "Select all 1,000 matching",
       "allMatchingSelected": "All 1,000 matching selected",
       "tooManyMatching": "1,000 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 1,000 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 1,000 as Groceries.",
       "labelAdded": "Added Kids to 1,000.",
       "labelRemoved": "Removed Kids from 1,000.",
@@ -177,6 +185,7 @@
       "selectAllMatching": "Select all 1,001 matching",
       "allMatchingSelected": "All 1,001 matching selected",
       "tooManyMatching": "1,001 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 1,001 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 1,001 as Groceries.",
       "labelAdded": "Added Kids to 1,001.",
       "labelRemoved": "Removed Kids from 1,001.",
@@ -192,6 +201,7 @@
       "selectAllMatching": "Select all 1,214 matching",
       "allMatchingSelected": "All 1,214 matching selected",
       "tooManyMatching": "1,214 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 1,214 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 1,214 as Groceries.",
       "labelAdded": "Added Kids to 1,214.",
       "labelRemoved": "Removed Kids from 1,214.",
@@ -207,6 +217,7 @@
       "selectAllMatching": "Select all 12,345 matching",
       "allMatchingSelected": "All 12,345 matching selected",
       "tooManyMatching": "12,345 match. Narrow the filters to change up to 1,000 at once.",
+      "categorySubtitleAllMatching": "All 12,345 matching selected. Marks them reviewed. Split purchases keep their splits.",
       "filed": "Filed 12,345 as Groceries.",
       "labelAdded": "Added Kids to 12,345.",
       "labelRemoved": "Removed Kids from 12,345.",
@@ -249,6 +260,316 @@
         -125000
       ],
       "text": "-$1,250.00"
+    }
+  ],
+  "results": [
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 3,
+      "reviewed": 0,
+      "splitsKept": 0,
+      "text": "Filed 3 as Groceries.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 2,
+      "reviewed": 1,
+      "splitsKept": 0,
+      "text": "Filed 2 as Groceries. 1 marked reviewed.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 2,
+      "reviewed": 2,
+      "splitsKept": 0,
+      "text": "Filed 2 as Groceries. 2 marked reviewed.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 2,
+      "reviewed": 1,
+      "splitsKept": 1,
+      "text": "Filed 2 as Groceries. 1 marked reviewed. 1 split purchase kept its split.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 1,
+      "reviewed": 0,
+      "splitsKept": 2,
+      "text": "Filed 1 as Groceries. 2 split purchases kept their splits.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 1000,
+      "reviewed": 1000,
+      "splitsKept": 0,
+      "text": "Filed 1,000 as Groceries. 1,000 marked reviewed.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 1,
+      "reviewed": 1,
+      "splitsKept": 1234,
+      "text": "Filed 1 as Groceries. 1 marked reviewed. 1,234 split purchases kept their splits.",
+      "canUndo": true
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 1,
+      "text": "Split purchases keep their splits. Open one to change it.",
+      "canUndo": false
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 3,
+      "text": "Split purchases keep their splits. Open one to change it.",
+      "canUndo": false
+    },
+    {
+      "change": "category",
+      "name": "Groceries",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 0,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 3,
+      "reviewed": 0,
+      "splitsKept": 0,
+      "text": "Added Kids to 3.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 2,
+      "reviewed": 1,
+      "splitsKept": 0,
+      "text": "Added Kids to 2.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 2,
+      "reviewed": 2,
+      "splitsKept": 0,
+      "text": "Added Kids to 2.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 2,
+      "reviewed": 1,
+      "splitsKept": 1,
+      "text": "Added Kids to 2.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 1,
+      "reviewed": 0,
+      "splitsKept": 2,
+      "text": "Added Kids to 1.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 1000,
+      "reviewed": 1000,
+      "splitsKept": 0,
+      "text": "Added Kids to 1,000.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 1,
+      "reviewed": 1,
+      "splitsKept": 1234,
+      "text": "Added Kids to 1.",
+      "canUndo": true
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 1,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 3,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    },
+    {
+      "change": "addLabel",
+      "name": "Kids",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 0,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 3,
+      "reviewed": 0,
+      "splitsKept": 0,
+      "text": "Removed Kids from 3.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 2,
+      "reviewed": 1,
+      "splitsKept": 0,
+      "text": "Removed Kids from 2.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 2,
+      "reviewed": 2,
+      "splitsKept": 0,
+      "text": "Removed Kids from 2.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 2,
+      "reviewed": 1,
+      "splitsKept": 1,
+      "text": "Removed Kids from 2.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 1,
+      "reviewed": 0,
+      "splitsKept": 2,
+      "text": "Removed Kids from 1.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 1000,
+      "reviewed": 1000,
+      "splitsKept": 0,
+      "text": "Removed Kids from 1,000.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 1,
+      "reviewed": 1,
+      "splitsKept": 1234,
+      "text": "Removed Kids from 1.",
+      "canUndo": true
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 1,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 3,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    },
+    {
+      "change": "removeLabel",
+      "name": "Kids",
+      "updated": 0,
+      "reviewed": 0,
+      "splitsKept": 0,
+      "text": "Nothing to change. The list may have changed.",
+      "canUndo": false
+    }
+  ],
+  "categorySubtitles": [
+    {
+      "selected": 3,
+      "needReview": 0,
+      "splits": 0,
+      "text": "3 selected"
+    },
+    {
+      "selected": 3,
+      "needReview": 1,
+      "splits": 0,
+      "text": "3 selected. Marks 1 reviewed."
+    },
+    {
+      "selected": 3,
+      "needReview": 1,
+      "splits": 1,
+      "text": "3 selected. Marks 1 reviewed. 1 split purchase keeps its split."
+    },
+    {
+      "selected": 3,
+      "needReview": 0,
+      "splits": 2,
+      "text": "3 selected. 2 split purchases keep their splits."
+    },
+    {
+      "selected": 1,
+      "needReview": 0,
+      "splits": 1,
+      "text": "1 selected. 1 split purchase keeps its split."
+    },
+    {
+      "selected": 1000,
+      "needReview": 1000,
+      "splits": 0,
+      "text": "1000 selected. Marks 1,000 reviewed."
     }
   ],
   "undone": [

@@ -96,6 +96,7 @@ internal class CategoriesRepositoryImpl(
         api.mergeCategory(id, intoId).also { r ->
             if (r is ApiResult.Ok) {
                 all.update { l -> l.copy(value = l.value?.filterNot { it.id == id }) }
+                store.bulk.allEdited()
                 store.markStale()
                 coordinator.dataChanged()
             }
@@ -237,6 +238,7 @@ internal class RulesRepositoryImpl(
     }
 
     private fun pastChanged() {
+        store.bulk.allEdited()
         store.markStale()
         coordinator.dataChanged()
     }

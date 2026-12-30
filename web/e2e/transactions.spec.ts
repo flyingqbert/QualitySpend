@@ -174,7 +174,7 @@ test.describe("transactions behavior", () => {
     await expect(page.locator('[data-id="txn-chipotle"]')).toBeFocused();
   });
 
-  test("bulk: shift-click selects a range, Set category files them all, one Undo puts every row back", async ({ page }) => {
+  test("bulk: shift-click selects a range, Set category files and reviews them (not the split one), one Undo puts every row back", async ({ page }) => {
     const sent = await open(page, "/transactions/");
     await page.getByRole("checkbox", { name: "Select Cub Foods, $86.42" }).click();
     await page.getByRole("checkbox", { name: "Select Costco, $212.63" }).click({ modifiers: ["Shift"] });
@@ -186,21 +186,33 @@ test.describe("transactions behavior", () => {
     await expect(page).toHaveURL(/\/transactions\/$/);
 
     await bar.getByRole("button", { name: "Set category" }).click();
-    await page.getByRole("dialog", { name: "Set category" }).getByRole("radio", { name: "Household" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Filed 5 as Household." })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Needs review (6)" })).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Set category" });
+    await expect(sheet).toContainText("5 selected. Marks 1 reviewed. 1 split purchase keeps its split.");
+    await sheet.getByRole("radio", { name: "Household" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Filed 4 as Household. 1 marked reviewed. 1 split purchase kept its split." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Needs review (5)" })).toBeVisible();
     const bulk = sent.find((r) => r.path === "/v1/transactions/bulk")!;
-    expect(bulk.body).toEqual({ ids: ["txn-cub", "txn-holiday", "txn-chipotle", "txn-target", "txn-costco"], categoryId: "cat-household" });
+    expect(bulk.body).toEqual({ ids: ["txn-cub", "txn-holiday", "txn-chipotle", "txn-target", "txn-costco"], categoryId: "cat-household", markReviewed: true });
     await expect(page.locator('[data-id="txn-holiday"]')).toContainText("Household");
 
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Put 5 back." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Put 4 back." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Needs review (6)" })).toBeVisible();
     const restore = sent.find((r) => r.path === "/v1/transactions/restore")!;
     const items = (restore.body as { items: { id: string; categorySource: string; ruleId: string | null }[] }).items;
-    expect(items.map((i) => i.id)).toEqual(["txn-cub", "txn-holiday", "txn-chipotle", "txn-target", "txn-costco"]);
+    expect(items.map((i) => i.id)).toEqual(["txn-cub", "txn-holiday", "txn-chipotle", "txn-costco"]);
     // The rule-filed row goes back to its rule, not to "manual".
     expect(items.find((i) => i.id === "txn-holiday")).toMatchObject({ categorySource: "rule", ruleId: "rule-holiday" });
     await expect(page.locator('[data-id="txn-holiday"]')).toContainText("Gas & transit");
+  });
+
+  test("bulk: only a split purchase selected: Set category says it keeps its split, without Undo", async ({ page }) => {
+    await open(page, "/transactions/");
+    await page.getByRole("checkbox", { name: /^Select Target, / }).click();
+    await page.getByRole("toolbar", { name: "1 selected" }).getByRole("button", { name: "Set category" }).click();
+    await page.getByRole("dialog", { name: "Set category" }).getByRole("radio", { name: "Groceries" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Split purchases keep their splits. Open one to change it." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
   });
 
   test("bulk keyboard: X selects, Shift+X extends, B opens Set category, Esc clears", async ({ page }, info) => {

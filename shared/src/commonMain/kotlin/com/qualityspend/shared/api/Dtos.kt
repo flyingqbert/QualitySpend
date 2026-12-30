@@ -308,7 +308,10 @@ data class TransactionUpdate(
 data class BulkTransactionUpdate(
     val ids: List<String> = emptyList(),
     val filter: TransactionFilterDto? = null,
-    /** Files every row under this category by hand (`category_source = manual`). */
+    /**
+     * Files the rows under this category by hand (`category_source = manual`). Split purchases are skipped, and so is
+     * [reviewed] / [markReviewed] for them ([BulkUpdateResponse.splitsKept]); labels and [excluded] still apply.
+     */
     val categoryId: String? = null,
     val addLabelIds: List<String> = emptyList(),
     val removeLabelIds: List<String> = emptyList(),
@@ -504,9 +507,19 @@ data class SignOutOthersRequest(val platform: String? = null)
 @Serializable
 data class SignOutOthersResponse(val signedOut: Int)
 
-/** [previous]: each updated row as it was before the change, for Undo (`POST /v1/transactions/restore`). */
+/**
+ * [updated]: rows at least one part of the request was applied to (also when the value was already the same).
+ * [previous]: each of them as it was before the change, for Undo (`POST /v1/transactions/restore`).
+ */
 @Serializable
-data class BulkUpdateResponse(val updated: Int, val previous: List<TransactionSnapshotDto> = emptyList())
+data class BulkUpdateResponse(
+    val updated: Int,
+    val previous: List<TransactionSnapshotDto> = emptyList(),
+    /** Split purchases that kept their split: the category was skipped. 0 without a category in the request. */
+    val splitsKept: Int = 0,
+    /** Rows this request moved out of Needs review. */
+    val reviewed: Int = 0,
+)
 
 @Serializable
 data class RuleWithResult(val rule: RuleDto, val applied: ApplyRuleResult?)

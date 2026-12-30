@@ -159,7 +159,8 @@ internal class UpcomingRepositoryImpl(
         return when (val r = api.restoreUpcoming(id)) {
             is ApiResult.Ok -> {
                 hiddenRows.update { it - id }
-                // Restoring labels the charges that came while it was hidden.
+                // Restoring labels the charges that came while it was hidden (so a bulk Undo could take that label off).
+                store.bulk.allEdited()
                 store.markStale()
                 fetchAfter(edit, always = true)
                 ApiResult.Ok(Unit)

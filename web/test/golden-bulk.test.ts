@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import {
   BULK,
   bulkAllMatchingSelected,
+  bulkCategorySubtitle,
+  bulkCategorySubtitleAllMatching,
   bulkExcluded,
   bulkFiled,
   bulkIncluded,
@@ -13,6 +15,7 @@ import {
   bulkLabelRemoved,
   bulkMarkedReviewed,
   bulkMovedToNeedsReview,
+  bulkResultMessage,
   bulkSelectAllMatching,
   bulkSelectedAmounts,
   bulkSelectedDetail,
@@ -40,6 +43,7 @@ describe("bulk words", () => {
     expect(bulkSelectAllMatching(c.n)).toBe(c.selectAllMatching);
     expect(bulkAllMatchingSelected(c.n)).toBe(c.allMatchingSelected);
     expect(bulkTooManyMatching(c.n)).toBe(c.tooManyMatching);
+    expect(bulkCategorySubtitleAllMatching(c.n)).toBe(c.categorySubtitleAllMatching);
     expect(bulkFiled(c.n, "Groceries")).toBe(c.filed);
     expect(bulkLabelAdded(c.n, "Kids")).toBe(c.labelAdded);
     expect(bulkLabelRemoved(c.n, "Kids")).toBe(c.labelRemoved);
@@ -49,6 +53,12 @@ describe("bulk words", () => {
     expect(bulkIncluded(c.n)).toBe(c.included);
   });
   it.each(golden.amounts)("$cents", (a) => expect(bulkSelectedAmounts(a.cents)).toBe(a.text));
+  it.each(golden.results)("$change: $updated updated, $reviewed reviewed, $splitsKept splits kept", (r) =>
+    expect(bulkResultMessage(r.change as "category" | "addLabel" | "removeLabel", r.name, r)).toEqual({ text: r.text, canUndo: r.canUndo }),
+  );
+  it.each(golden.categorySubtitles)("$selected selected, $needReview to review, $splits split", (s) =>
+    expect(bulkCategorySubtitle(s.selected, s.needReview, s.splits)).toBe(s.text),
+  );
   it.each(golden.undone)("$restored back, $skipped skipped", (u) => expect(bulkUndone(u.restored, u.skipped)).toBe(u.text));
 });
 

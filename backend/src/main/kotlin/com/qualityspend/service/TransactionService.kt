@@ -238,7 +238,9 @@ class TransactionService(
     /**
      * The web app's bulk bar: on [BulkTransactionUpdate.ids], or on everything its filter matches (visible rows only, at
      * most [BULK_MAX]), set a category (by hand), add or remove labels, mark reviewed or back to Needs review, and/or set
-     * excluded. Returns each row as it was before, for Undo ([restore]).
+     * excluded. A category never touches split purchases: their lines, category and review state stay (as on the detail,
+     * where a split purchase offers no category), and `splitsKept` counts them; labels and excluded in the same request
+     * still reach them. Returns each changed row as it was before, for Undo ([restore]).
      */
     suspend fun bulkUpdate(userId: UUID, req: BulkTransactionUpdate, actor: UUID? = null): BulkUpdateResponse {
         val (result, touched) = db.tx { bulk(userId, req) }
@@ -292,9 +294,15 @@ class TransactionService(
             }
         }
 
-        val previous = snapshots(ids)
+        val split = if (category == null) emptySet() else {
+            query("SELECT DISTINCT transaction_id FROM splits WHERE transaction_id = ANY(?)", uuids(ids)) { it.uuid("transaction_id") }.toSet()
+        }
+        // The category, and the reviewed flag that comes with it, skip split purchases.
+        val filed = ids.filter { it !in split }
+        val onlyCategory = category != null && add.isEmpty() && remove.isEmpty() && req.excluded == null
+        val previous = snapshots(if (onlyCategory) filed else ids)
         val before = if (category != null || req.excluded != null) spendingKeys(ids) else emptySet()
-        category?.let { c -> ids.forEach { id -> setManualCategory(id, c) } }
+        category?.let { c -> filed.forEach { id -> setManualCategory(id, c) } }
         // Rows gaining the Recurring label by hand bring their merchant back to Upcoming (as for one row).
         val recurring = recurringLabelId(userId)?.takeIf { it in add }
         val newlyRecurring = recurring?.let { label ->
@@ -309,10 +317,12 @@ class TransactionService(
             update("DELETE FROM transaction_labels WHERE transaction_id = ANY(?) AND label_id = ANY(?)", uuids(ids), uuids(remove))
         }
         val reviewed = if (req.markReviewed) true else req.reviewed
-        reviewed?.let { setReviewed(ids, it) }
+        reviewed?.let { setReviewed(filed, it) }
+        val filedIds = filed.mapTo(HashSet()) { it.toString() }
+        val movedOut = if (reviewed == true) previous.count { it.needsReview && it.id in filedIds } else 0
         req.excluded?.let { update("UPDATE transactions SET excluded = ?, updated_at = now() WHERE id = ANY(?)", it, uuids(ids)) }
         val touched = if (category != null || req.excluded != null) before + spendingKeys(ids) else emptySet()
-        return BulkUpdateResponse(ids.size, previous) to touched
+        return BulkUpdateResponse(previous.size, previous, splitsKept = split.size, reviewed = movedOut) to touched
     }
 
     /**

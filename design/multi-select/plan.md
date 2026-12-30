@@ -6,7 +6,7 @@ Select several transactions, then give them all one category or one label. Andro
 - Enter with **Select** in the top bar, or by long-pressing a row (which also ticks it). Frame A.
 - While selecting: count in the top bar, a checkbox on every row, two buttons at the bottom: **Set category**, **Labels**. Frames B, F.
 - One tap on a category or label applies it, ends selecting, and shows one message with **Undo**. Frames C, D, E.
-- Set category also marks the purchases reviewed (question 1), and never touches split purchases (§3.5).
+- Set category also marks the purchases reviewed (§3.4), and never touches split purchases (§3.5).
 - One small server change (§7.1). No migration.
 
 ---
@@ -218,7 +218,7 @@ Changed in both apps (`txns_review_intro`): "New or uncategorized. Open one to c
 
 ### 6.1 iOS and web
 - **iOS** (frame F): same screen and rules. Idiom: the title "3 selected" with **Cancel** as the trailing text button, no ×. The tab bar stays; the action bar is the `safeAreaInset` that holds the total bar, with `.qsToastsStayAbove()`. While selecting, rows are plain buttons (not `NavigationLink`) and `.refreshable` returns at once. Long press must not also open the link or block scrolling and the swipe; if it can't be made reliable, ship iOS with Select only (N + 3) and keep the VoiceOver action.
-- **Web:** small changes, needed because the server's answer and rule change under it: (1) the message comes from the ported `resultMessage` (split purchases, reviewed, the only-splits result without Undo) and `applyBulkChange` skips split rows; (2) Set category sends `markReviewed`, if question 1 is yes, so one action doesn't mean two things. No layout change.
+- **Web:** small changes, needed because the server's answer and rule change under it: (1) the message comes from the ported `resultMessage` (split purchases, reviewed, the only-splits result without Undo) and `applyBulkChange` skips split rows; (2) Set category sends `markReviewed`, so one action doesn't mean two things. No layout change.
 - **A category's month** (`CategoryTransactionsScreen`): not now. Its rows are mostly filed right, and its split rows can't be refiled. The optional `selection` parameter makes it cheap later.
 
 ### 6.2 `shared/`: selection (new `display/TransactionSelection.kt`, pure; port of web's `selection.ts`)
@@ -351,7 +351,7 @@ No app sends a mixed request, so "Filed {updated}" is right for all of them. `ex
 
 ---
 
-## 10. Open questions for Matt
+## 10. Questions, answered by Matt Dec 30, 2026: yes to both
 
 1. **Should Set category in bulk also mark the purchases reviewed?** Recommend **yes, on mobile and web**: it's a decision by hand, the sheet says so first, and Undo reverses it. If no, rows filed from Needs review stay there and need a second pass; I'd then add Mark reviewed as a third button.
 2. **Split purchases in a selection: skip them and say so?** Recommend **yes**, matching the single-purchase screen. The alternative (replace the split with one category) needs splits added to the server's snapshots before Undo could be honest.

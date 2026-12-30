@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.update
 internal class FakeRulesRepository(private val b: FakeBackend) : RulesRepository {
     private val flow = MutableStateFlow(Loadable(b.rules.value))
     override val rules: StateFlow<Loadable<List<Rule>>> = flow.asStateFlow()
+    /** Files nothing here, but like the real one it closes an open bulk Undo. */
+    private fun ranOverPast(): ApplyResult = ApplyResult(0, 0).also { b.bulk.allEdited() }
     private fun publish() { flow.update { Loadable(b.rules.value.sortedBy { it.position }) } }
 
     override suspend fun refresh() = ok(b.rules.value).also { publish() }
@@ -29,7 +31,7 @@ internal class FakeRulesRepository(private val b: FakeBackend) : RulesRepository
         val r = Rule(b.newId("rule"), draft.field, draft.op, draft.value, draft.categoryId, draft.labelIds, b.rules.value.size, draft.enabled)
         b.rules.update { it + r }
         publish()
-        return ok(RuleSaved(r, if (applyToPast) ApplyResult(0, 0) else null))
+        return ok(RuleSaved(r, if (applyToPast) ranOverPast() else null))
     }
     override suspend fun update(id: String, draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> {
         val old = b.rules.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
@@ -37,7 +39,7 @@ internal class FakeRulesRepository(private val b: FakeBackend) : RulesRepository
         val r = old.copy(field = draft.field, op = draft.op, value = draft.value, categoryId = draft.categoryId, labelIds = draft.labelIds, enabled = draft.enabled)
         b.rules.update { l -> l.map { if (it.id == id) r else it } }
         publish()
-        return ok(RuleSaved(r, if (applyToPast) ApplyResult(0, 0) else null))
+        return ok(RuleSaved(r, if (applyToPast) ranOverPast() else null))
     }
     override suspend fun setEnabled(id: String, enabled: Boolean): ApiResult<RuleSaved> {
         val old = b.rules.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
@@ -53,8 +55,8 @@ internal class FakeRulesRepository(private val b: FakeBackend) : RulesRepository
         publish()
         return ok(Unit)
     }
-    override suspend fun applyToPast(id: String) = ok(ApplyResult(0, 0))
-    override suspend fun applyAll(): ApiResult<ApplyResult> = b.takeFailure()?.let { ApiResult.Err(it) } ?: ok(ApplyResult(0, 0))
+    override suspend fun applyToPast(id: String) = ok(ranOverPast())
+    override suspend fun applyAll(): ApiResult<ApplyResult> = b.takeFailure()?.let { ApiResult.Err(it) } ?: ok(ranOverPast())
     override suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved> {
         val existing = b.rules.value.sameCondition(RuleField.Merchant, RuleOp.Is, merchant)
         return if (existing != null) update(existing.id, existing.toDraft().copy(categoryId = categoryId, enabled = true), applyToPast = true)

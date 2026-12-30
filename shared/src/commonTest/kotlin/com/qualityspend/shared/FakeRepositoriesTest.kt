@@ -2,10 +2,16 @@ package com.qualityspend.shared
 
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.display.BulkDisplay
 import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.fake.fakeSharedModule
+import com.qualityspend.shared.repo.BulkChange
+import com.qualityspend.shared.repo.BulkOutcome
+import com.qualityspend.shared.repo.BulkTarget
+import com.qualityspend.shared.repo.BulkUndone
 import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.TransactionFilter
 import com.qualityspend.shared.repo.matches
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.test.runTest
@@ -93,6 +99,58 @@ class FakeRepositoriesTest {
         b.transactions.restore(before)
         assertEquals(before, b.transactions.get(before.id).let { (it as ApiResult.Ok).value })
         assertEquals(6, b.transactions.reviewQueue.value.count)
+    }
+
+    @Test fun `fake bulk files and reviews, keeps splits, and one Undo puts it back until something else edits a row`() = runTest {
+        val b = FakeBackend()
+        val repo = b.transactions
+        fun row(id: String) = b.data.transactions.first { it.id == id }
+        suspend fun now(id: String) = (repo.get(id) as ApiResult.Ok).value
+        val ids = listOf("txn-chipotle", "txn-cub", "txn-target") // needs review, reviewed, split
+        val file = BulkChange.SetCategory(FakeQualitySpendData.CAT_HOUSEHOLD)
+
+        val done = (repo.bulkUpdate(BulkTarget.Rows(ids), file) as ApiResult.Ok).value
+        assertEquals(listOf(2, 1, 1), listOf(done.updated, done.reviewed, done.splitsKept))
+        assertEquals(done.undo, repo.openBulkUndo.value)
+        assertEquals(FakeQualitySpendData.CAT_HOUSEHOLD, now("txn-chipotle").categoryId)
+        assertEquals(row("txn-target"), now("txn-target"))
+        assertEquals(5, repo.reviewQueue.value.count)
+        assertEquals(BulkUndone(2, 0), (repo.undoBulk(done.undo!!) as ApiResult.Ok).value)
+        ids.forEach { assertEquals(row(it), now(it)) }
+
+        // Only a split purchase: nothing changed, nothing to undo.
+        assertEquals(BulkOutcome(0, 0, 1, null), (repo.bulkUpdate(BulkTarget.Rows(listOf("txn-target")), file) as ApiResult.Ok).value)
+
+        // An edit of one of them closes Undo; so do a rule run and a merge.
+        suspend fun label() = (repo.bulkUpdate(BulkTarget.Rows(ids), BulkChange.AddLabel(FakeQualitySpendData.LABEL_KIDS)) as ApiResult.Ok).value.undo!!
+        val first = label()
+        repo.setNote("txn-amazon", "unrelated")
+        assertEquals(first, repo.openBulkUndo.value)
+        repo.setNote("txn-cub", "edited")
+        assertEquals(null, repo.openBulkUndo.value)
+        assertEquals(BulkDisplay.UNDO_CLOSED, (repo.undoBulk(first) as ApiResult.Err).error.message)
+        label()
+        b.rulesRepo.applyAll()
+        assertEquals(null, repo.openBulkUndo.value)
+        label()
+        b.categories.merge(FakeQualitySpendData.CAT_SHOPPING, FakeQualitySpendData.CAT_HOUSEHOLD)
+        assertEquals(null, repo.openBulkUndo.value)
+    }
+
+    @Test fun `fake bulk refuses a changed count, gone rows and a queued failure without changing anything`() = runTest {
+        val b = FakeBackend()
+        val before = b.data.transactions
+        val label = BulkChange.AddLabel(FakeQualitySpendData.LABEL_KIDS)
+        val filter = TransactionFilter(needsReview = true)
+        val changed = (b.transactions.bulkUpdate(BulkTarget.Matching(filter, 5, emptyList()), label) as ApiResult.Err).error
+        assertEquals(AppError.CountChanged("The list changed: 6 transactions match now, not 5. Check it and try again."), changed)
+        val gone = (b.transactions.bulkUpdate(BulkTarget.Rows(listOf("txn-cub", "txn-gone")), label) as ApiResult.Err).error
+        assertEquals(AppError.NotFound(BulkDisplay.ROWS_GONE), gone)
+        b.failNext = AppError.Offline
+        assertEquals(AppError.Offline, (b.transactions.bulkUpdate(BulkTarget.Rows(listOf("txn-cub")), label) as ApiResult.Err).error)
+        before.forEach { assertEquals(it, (b.transactions.get(it.id) as ApiResult.Ok).value) }
+        val all = (b.transactions.bulkUpdate(BulkTarget.Matching(filter, 6, emptyList()), label) as ApiResult.Ok).value
+        assertEquals(6, all.updated)
     }
 
     @Test fun `fake categories reject duplicate names`() = runTest {

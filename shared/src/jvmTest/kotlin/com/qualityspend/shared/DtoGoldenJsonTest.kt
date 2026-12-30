@@ -96,7 +96,7 @@ class DtoGoldenJsonTest {
     @Test fun billMonth() = golden("bill-month", billMonth)
     @Test fun billChart() = golden("bill-chart", billChart)
     @Test fun bulkRequest() = golden("bulk-request", bulkRequest)
-    @Test fun bulkResponse() = golden("bulk-response", BulkUpdateResponse(updated = 1, previous = listOf(snapshot)))
+    @Test fun bulkResponse() = golden("bulk-response", BulkUpdateResponse(updated = 1, previous = listOf(snapshot), splitsKept = 2, reviewed = 1))
     @Test fun restoreRequest() = golden("restore-request", RestoreTransactionsRequest(listOf(snapshot)))
     @Test fun restoreResponse() = golden("restore-response", RestoreTransactionsResponse(restored = 1, skipped = 2, items = listOf(transaction)))
     @Test fun linkTokenRequest() = golden("link-token-request", LinkTokenRequest(platform = "web"))

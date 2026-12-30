@@ -196,10 +196,22 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409
   `paid_from_savings` if any row is paid from savings). With `filter`, optional `expectedCount` = the count the client
-  showed ("Select all 214 matching"): a different match count now is 409 `count_changed` (`AppError.Validation`, the
-  server's sentence), nothing changed; `expectedCount` with `ids` is 400. Response `{updated, previous: [TransactionSnapshotDto]}`.
-  Its words (checkbox labels "Select Chipotle, $23.85", "3 selected", "Select all 214 matching", the toasts and the Undo
-  result) are `display/BulkDisplay`, exported to `web/test/golden/bulk.json`.
+  showed ("Select all 214 matching"): a different match count now is 409 `count_changed` (`AppError.CountChanged`, the
+  server's sentence), nothing changed; `expectedCount` with `ids` is 400. `expectedCount` counts split purchases too.
+  **A category skips split purchases**: their lines, category and review state stay, also when the request marks reviewed;
+  labels and `excluded` in the same request still reach them. Without `categoryId` nothing is skipped. Response
+  `{updated, previous: [TransactionSnapshotDto], splitsKept, reviewed}`: `updated` = `previous.size` = rows at least one
+  part was applied to (even if it was already so); `splitsKept` = split purchases the category skipped; `reviewed` = rows
+  this request moved out of Needs review. Every app sends `markReviewed` with a category.
+  Its words (checkbox labels "Select Chipotle, $23.85", "3 selected", "Select all 214 matching", the category sheet's
+  subtitle, `resultMessage`, the toasts and the Undo result) are `display/BulkDisplay`; the ones the web uses are exported
+  to `web/test/golden/bulk.json`.
+- **Selecting several on the phones** (design/multi-select/plan.md): `display/TransactionSelection.kt`, pure. State:
+  `TransactionSelection?` (null = not selecting) and `MatchingCount?` (`summary(filter).count` with the filters it's for).
+  `toggle` / `apply(offer, …)` for taps; `settled(filters, paged)` on **every** list change with that list's own filter
+  (null = end selecting; its `message` is shown once); `view(filters, paged, matching, labels)` is everything drawn,
+  including `target` for `bulkUpdate` (null = the buttons are disabled) and `offer` (null = no rows to offer). All matching
+  without a count offers the loaded rows, so a count that can't be had is no dead end.
 - `TransactionDto.ruleId`: the rule that filed the row while `categorySource = rule` (null otherwise, or once that rule
   is deleted). Additive; Android ignores it. The web's single-row Undo sends it back in its restore snapshot, so a
   rule-filed row keeps its rule link.
@@ -316,6 +328,7 @@ sealed interface AppError {
   AlreadyLinked        // code already_linked
   NotFound
   Validation(message, field?)  // other 400s; message comes from the server and is fine to show; field = ErrorResponse.field
+  CountChanged(message)  // 409 count_changed: "all 214 matching" is a different number now; nothing changed, ask for the count again
   UpgradeRequired      // 426 upgrade_required: this build is older than the server's minimum → ask to update
   Plaid(message)       // 502 plaid_error
   OwnerOnly(message)   // 403 owner_only: a family member tried an owner-only action (banks, account settings, family)
@@ -1088,6 +1101,8 @@ data class TransactionFilter(month: YearMonth? = null, from: LocalDate? = null, 
 
 interface TransactionPager {           // one per list/filter; rows come from the shared cache
     val filter: TransactionFilter
+    var keepDepth: Boolean             // true: reloads go as deep as the list was (200 a page) and swap in once; a failed page
+                                       // keeps the old list. Set while selecting, until no bulk save is running
     val state: StateFlow<PagedState>   // PagedState(items, loading, loadingMore, endReached, error, loaded)
                                        // hot while collected (WhileSubscribed 5s); create one per filter in the ViewModel
     suspend fun refresh()
@@ -1112,8 +1127,18 @@ interface TransactionsRepository {
     suspend fun setExcluded(id: String, excluded: Boolean): ApiResult<Transaction>
     suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction>  // empty = un-split; validates sum locally → SplitMismatch
     suspend fun restore(previous: Transaction): ApiResult<Transaction>  // "Undo": puts a snapshot back (a non-manual category is re-decided by rules/bank)
-    suspend fun bulkUpdate(ids: List<String>, categoryId: String? = null, addLabelIds: List<String> = emptyList(),
-        markReviewed: Boolean = false): ApiResult<Int>
+
+    // Several at once. BulkTarget.Rows(ids) | Matching(filter, expectedCount, loadedIds); BulkChange.SetCategory (also marks
+    // reviewed, skips split purchases) | AddLabel | RemoveLabel. Matching changes only loadedIds before the server answers,
+    // and reloads lists after. Errors: CountChanged (ask for the count again), NotFound(BulkDisplay.ROWS_GONE); both reload.
+    suspend fun bulkUpdate(target: BulkTarget, change: BulkChange): ApiResult<BulkOutcome>  // (updated, reviewed, splitsKept, undo)
+    // BulkOutcome.undo is null when nothing changed or one of the rows was edited while it was saving: offer Undo only when
+    // resultMessage(…).canUndo and undo != null.
+    suspend fun undoBulk(undo: BulkUndo): ApiResult<BulkUndone>   // (restored, skipped)
+    val openBulkUndo: StateFlow<BulkUndo?>   // null once one of its rows is edited again (even if that fails), another "all
+        // matching" change starts, a rule runs over past purchases, categories are merged, or a hidden Upcoming merchant is
+        // brought back (it labels charges): take the Undo message away. A sync doesn't close it. New writes that change a
+        // transaction's category, labels or review state must report to `TransactionStore.bulk` (repo/BulkEdits.kt).
 }
 
 interface CategoriesRepository {

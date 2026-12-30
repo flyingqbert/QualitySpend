@@ -59,7 +59,9 @@ internal class SeenGuides(coordinator: CacheCoordinator) {
     fun applyTo(me: Me): Me = me.seenGuides?.let { seen -> me.copy(seenGuides = (seen + here.value).distinct()) } ?: me
 }
 
-internal data class TxnChange(val before: Transaction?, val after: Transaction?)
+internal data class TxnChange(val before: Transaction?, val after: Transaction?) {
+    val id: String get() = (after ?: before)!!.id
+}
 
 /** The one in-memory copy of every transaction the app has seen. Lists hold ids and read rows from here. */
 internal class TransactionStore {
@@ -67,6 +69,10 @@ internal class TransactionStore {
     /** Bumped when server-side changes may have touched many rows (rule applied, sync, merge). */
     val staleTicks = MutableStateFlow(0)
     private val listeners = mutableListOf<(TxnChange) -> Unit>()
+    /** The bulk change that can still be undone; every edit that starts is reported to it. */
+    val bulk = BulkUndoTracker()
+    /** Bumped when a list has reloaded: rows it had before may be gone from it. */
+    val reloads = MutableStateFlow(0)
 
     fun onChange(listener: (TxnChange) -> Unit) { listeners += listener }
 
@@ -83,10 +89,28 @@ internal class TransactionStore {
         listeners.toList().forEach { it(change) }
     }
 
+    /**
+     * Applies [f] to the cached rows among [ids] at once and returns what changed. [notify] false: listeners already
+     * heard of this change (it's being put on again over reloaded rows).
+     */
+    fun edit(ids: Collection<String>, notify: Boolean = true, f: (Transaction) -> Transaction): List<TxnChange> {
+        while (true) {
+            val rows = cache.value
+            val changes = ids.mapNotNull { id ->
+                val before = rows[id] ?: return@mapNotNull null
+                f(before).takeIf { it != before }?.let { TxnChange(before, it) }
+            }
+            if (changes.isEmpty()) return changes
+            if (!cache.compareAndSet(rows, rows + changes.associate { it.after!!.id to it.after })) continue
+            if (notify) changes.forEach { c -> listeners.toList().forEach { it(c) } }
+            return changes
+        }
+    }
+
     operator fun get(id: String): Transaction? = cache.value[id]
 
     fun markStale() = staleTicks.update { it + 1 }
-    fun clear() { cache.value = emptyMap(); markStale() }
+    fun clear() { bulk.allEdited(); cache.value = emptyMap(); markStale() }
 }
 
 /**

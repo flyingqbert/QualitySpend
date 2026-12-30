@@ -1,8 +1,16 @@
 package com.qualityspend.shared.fake
 
+import com.qualityspend.shared.api.TransactionSnapshotDto
+import com.qualityspend.shared.repo.BulkChange
+import com.qualityspend.shared.repo.BulkOutcome
+import com.qualityspend.shared.repo.BulkTarget
+import com.qualityspend.shared.repo.BulkUndo
+import com.qualityspend.shared.repo.BulkUndone
 import com.qualityspend.shared.repo.TransactionSummary
+import com.qualityspend.shared.repo.applyTo
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.display.BulkDisplay
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.model.Money
@@ -20,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 internal class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
     private val flow = MutableStateFlow(compute())
@@ -28,6 +37,8 @@ internal class FakePager(private val b: FakeBackend, override val filter: Transa
     fun publish() { flow.value = compute() }
     override suspend fun refresh() = publish()
     override suspend fun loadMore() {}
+    /** Every row is on one page here. */
+    override var keepDepth: Boolean = false
 }
 
 internal class FakeTransactionsRepository(private val b: FakeBackend) : TransactionsRepository {
@@ -50,10 +61,12 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
     override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
         // Like the server: every match (no paging); excluded rows counted, not added.
-        val rows = b.txnsFor(filter)
-            .filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
+        val rows = matching(filter)
         return ok(TransactionSummary(rows.size, Money(rows.filterNot { it.excluded }.sumOf { it.amount.cents }), rows.count { it.excluded }))
     }
+    private fun matching(filter: TransactionFilter): List<Transaction> =
+        b.txnsFor(filter).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
+
     override fun pager(filter: TransactionFilter): TransactionPager = FakePager(b, filter).also { pagers += it }
     override fun observe(id: String): Flow<Transaction?> = b.txns.map { l -> l.firstOrNull { it.id == id } }.distinctUntilChanged()
     override suspend fun get(id: String): ApiResult<Transaction> =
@@ -67,7 +80,10 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
         return visible.firstOrNull { order.indexOf(it.id) > pos } ?: visible.first()
     }
 
-    private fun edit(id: String, f: (Transaction) -> Transaction) = b.updateTxn(id, f)
+    private fun edit(id: String, f: (Transaction) -> Transaction): ApiResult<Transaction> {
+        b.bulk.edited(listOf(id))
+        return b.updateTxn(id, f)
+    }
 
     override suspend fun categorize(id: String, categoryId: String?, markReviewed: Boolean) = edit(id) {
         it.copy(categoryId = categoryId, categorySource = CategorySource.Manual, splits = emptyList(), needsReview = if (markReviewed) false else it.needsReview)
@@ -85,19 +101,48 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
         return edit(id) { it.copy(splits = splits) }
     }
     override suspend fun restore(previous: Transaction) = edit(previous.id) { previous }
-    override suspend fun bulkUpdate(ids: List<String>, categoryId: String?, addLabelIds: List<String>, markReviewed: Boolean): ApiResult<Int> {
-        b.takeFailure()?.let { return ApiResult.Err(it) }
-        ids.forEach { id ->
-            b.updateTxn(id) { t ->
-                t.copy(
-                    categoryId = categoryId ?: t.categoryId,
-                    categorySource = if (categoryId != null) CategorySource.Manual else t.categorySource,
-                    labelIds = (t.labelIds + addLabelIds).distinct(),
-                    needsReview = if (markReviewed) false else t.needsReview,
-                )
+    override val openBulkUndo: StateFlow<BulkUndo?> = b.bulk.open
+
+    override suspend fun bulkUpdate(target: BulkTarget, change: BulkChange): ApiResult<BulkOutcome> {
+        val save = b.bulk.begin((target as? BulkTarget.Rows)?.ids)
+        fun refused(e: AppError): ApiResult<BulkOutcome> {
+            b.bulk.finish(save)
+            return ApiResult.Err(e)
+        }
+        b.takeFailure()?.let { return refused(it) }
+        val rows = when (target) {
+            is BulkTarget.Rows -> {
+                val ids = target.ids.toSet()
+                b.txns.value.filter { it.id in ids }.also { if (it.size < ids.size) return refused(AppError.NotFound(BulkDisplay.ROWS_GONE)) }
+            }
+            is BulkTarget.Matching -> matching(target.filter).also {
+                if (it.size != target.expectedCount) {
+                    val now = if (it.size == 1) "1 transaction matches" else "${it.size} transactions match"
+                    return refused(AppError.CountChanged("The list changed: $now now, not ${target.expectedCount}. Check it and try again."))
+                }
             }
         }
-        publish()
-        return ok(ids.size)
+        val category = change is BulkChange.SetCategory
+        val changed = if (category) rows.filterNot { it.isSplit } else rows
+        val previous = changed.map {
+            TransactionSnapshotDto(it.id, it.categoryId, it.categorySource.wire, null, it.excluded, it.needsReview, it.labelIds)
+        }
+        put(changed.associate { it.id to change.applyTo(it) })
+        val undo = b.bulk.finish(save, if (previous.isEmpty()) null else BulkUndo(previous, reload = target is BulkTarget.Matching))
+        return ok(BulkOutcome(changed.size, if (category) changed.count { it.needsReview } else 0, rows.size - changed.size, undo))
+    }
+
+    override suspend fun undoBulk(undo: BulkUndo): ApiResult<BulkUndone> {
+        if (!b.bulk.take(undo)) return ApiResult.Err(AppError.NotFound(BulkDisplay.UNDO_CLOSED))
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val snapshots = undo.previous.associateBy { it.id }
+        val back = b.txns.value.filter { it.id in snapshots }.associate { it.id to snapshots.getValue(it.id).applyTo(it) }
+        put(back)
+        return ok(BulkUndone(back.size, snapshots.size - back.size))
+    }
+
+    private fun put(rows: Map<String, Transaction>) {
+        b.txns.update { l -> l.map { rows[it.id] ?: it } }
+        b.txnsChanged()
     }
 }

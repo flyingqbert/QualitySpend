@@ -148,6 +148,7 @@ internal class FakeUpcomingRepository(private val b: FakeBackend) : UpcomingRepo
         b.takeFailure()?.let { return ApiResult.Err(it) }
         val base = b.upcomingBase ?: return ApiResult.Err(AppError.NotFound())
         if (base.items.none { it.id == id } && base.dismissed.none { it.id == id }) return ApiResult.Err(AppError.NotFound())
+        if (restore) b.bulk.allEdited()
         // A sample hidden merchant (Venmo, YMCA) brought back has no plan to show: it just leaves the hidden list.
         val next = if (restore) base.copy(dismissed = base.dismissed.filterNot { it.id == id }) else base
         b.upcomingBase = next

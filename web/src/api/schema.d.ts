@@ -1169,7 +1169,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); returns the rows' previous state */
+        /** Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); a category skips split purchases (splitsKept); returns the rows' previous state */
         post: operations["postTransactionsBulk"];
         delete?: never;
         options?: never;
@@ -1655,6 +1655,10 @@ export interface components {
             /** Format: int32 */
             updated: number;
             previous: components["schemas"]["TransactionSnapshotDto"][];
+            /** Format: int32 */
+            splitsKept: number;
+            /** Format: int32 */
+            reviewed: number;
         };
         CategoryDto: {
             id: string;

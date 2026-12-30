@@ -656,6 +656,7 @@ export async function mockApi(
         categoryId?: string | null;
         addLabelIds?: string[];
         removeLabelIds?: string[];
+        markReviewed?: boolean;
         reviewed?: boolean | null;
         excluded?: boolean | null;
       };
@@ -672,18 +673,24 @@ export async function mockApi(
           return json(409, { code: "count_changed", message: `The list changed: ${count} transactions match now, not ${b.expectedCount}. Check it and try again.`, field: null });
         }
       } else targets = rows.filter((t) => b.ids?.includes(t.id));
+      // As the server: a category (and the reviewed flag with it) skips split purchases; labels and excluded don't.
+      const skips = (t: Txn) => !!b.categoryId && t.splits.length > 0;
+      const splitsKept = targets.filter(skips).length;
+      if (!b.addLabelIds?.length && !b.removeLabelIds?.length && typeof b.excluded !== "boolean") targets = targets.filter((t) => !skips(t));
+      const review = b.markReviewed ? true : b.reviewed;
+      const reviewed = review === true ? targets.filter((t) => t.needsReview && !skips(t)).length : 0;
       const previous = targets.map((t) => ({ id: t.id, categoryId: t.categoryId, categorySource: t.categorySource, ruleId: t.ruleId, excluded: t.excluded, needsReview: t.needsReview, labelIds: t.labelIds }));
       for (const t of targets) {
         const i = rows.indexOf(t);
         const n = { ...t };
-        if (b.categoryId) Object.assign(n, { categoryId: b.categoryId, categorySource: "manual", ruleId: null });
+        if (b.categoryId && !skips(t)) Object.assign(n, { categoryId: b.categoryId, categorySource: "manual", ruleId: null });
         if (b.addLabelIds?.length) n.labelIds = [...new Set([...n.labelIds, ...b.addLabelIds])];
         if (b.removeLabelIds?.length) n.labelIds = n.labelIds.filter((l) => !b.removeLabelIds!.includes(l));
-        if (typeof b.reviewed === "boolean") n.needsReview = !b.reviewed;
+        if (typeof review === "boolean" && !skips(t)) n.needsReview = !review;
         if (typeof b.excluded === "boolean") n.excluded = b.excluded;
         rows[i] = n;
       }
-      return json(200, { updated: targets.length, previous });
+      return json(200, { updated: targets.length, previous, splitsKept, reviewed });
     }
     // ---- Savings goals ----
     if (get && path === "/v1/goals") return json(200, [...goalList].sort((a, b) => a.position - b.position));

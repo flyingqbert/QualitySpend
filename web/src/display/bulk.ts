@@ -18,6 +18,7 @@ export const BULK = {
   removeLabel: "Remove a label",
   toolbarLabel: "Selected transactions",
   nothingChanged: "Nothing to change. The list may have changed.",
+  onlySplits: "Split purchases keep their splits. Open one to change it.",
 } as const;
 
 /** 1214 → "1,214". */
@@ -55,6 +56,37 @@ export const bulkMarkedReviewed = (count: number): string => `Marked ${grouped(c
 export const bulkMovedToNeedsReview = (count: number): string => `Moved ${grouped(count)} back to Needs review.`;
 export const bulkExcluded = (count: number): string => `Left ${grouped(count)} out of budgets.`;
 export const bulkIncluded = (count: number): string => `Counted ${grouped(count)} in budgets again.`;
+
+/**
+ * What a category or label change did, from the server's numbers (`resultMessage`): "Filed 2 as Groceries. 1 marked
+ * reviewed. 1 split purchase kept its split." Undo only when something changed.
+ */
+export function bulkResultMessage(
+  kind: "category" | "addLabel" | "removeLabel",
+  name: string,
+  r: { updated: number; reviewed: number; splitsKept: number },
+): { text: string; canUndo: boolean } {
+  if (r.updated <= 0) return { text: kind === "category" && r.splitsKept > 0 ? BULK.onlySplits : BULK.nothingChanged, canUndo: false };
+  if (kind === "addLabel") return { text: bulkLabelAdded(r.updated, name), canUndo: true };
+  if (kind === "removeLabel") return { text: bulkLabelRemoved(r.updated, name), canUndo: true };
+  const parts = [bulkFiled(r.updated, name)];
+  if (r.reviewed > 0) parts.push(`${grouped(r.reviewed)} marked reviewed.`);
+  if (r.splitsKept === 1) parts.push("1 split purchase kept its split.");
+  else if (r.splitsKept > 1) parts.push(`${grouped(r.splitsKept)} split purchases kept their splits.`);
+  return { text: parts.join(" "), canUndo: true };
+}
+
+/** Set category's subtitle: "3 selected. Marks 1 reviewed. 1 split purchase keeps its split." */
+export function bulkCategorySubtitle(selected: number, needReview: number, splits: number): string {
+  const more: string[] = [];
+  if (needReview > 0) more.push(`Marks ${grouped(needReview)} reviewed.`);
+  if (splits === 1) more.push("1 split purchase keeps its split.");
+  else if (splits > 1) more.push(`${grouped(splits)} split purchases keep their splits.`);
+  return more.length ? `${bulkSelectedCount(selected)}. ${more.join(" ")}` : bulkSelectedCount(selected);
+}
+/** The same for "all matching": the unloaded rows aren't known. */
+export const bulkCategorySubtitleAllMatching = (count: number): string =>
+  `${bulkAllMatchingSelected(count)}. Marks them reviewed. Split purchases keep their splits.`;
 
 /** "Put 3 back." / "Put 2 back. 1 couldn't be: it's gone or hidden now." */
 export function bulkUndone(restored: number, skipped: number): string {

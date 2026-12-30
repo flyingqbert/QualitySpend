@@ -8,13 +8,13 @@ import type { Txn, TxnFilter } from "@/data/txnFilter";
 import {
   BULK,
   bulkAllMatchingSelected,
+  bulkCategorySubtitle,
+  bulkCategorySubtitleAllMatching,
   bulkExcluded,
-  bulkFiled,
   bulkIncluded,
-  bulkLabelAdded,
-  bulkLabelRemoved,
   bulkMarkedReviewed,
   bulkMovedToNeedsReview,
+  bulkResultMessage,
   bulkSelectAllMatching,
   bulkSelectedDetail,
   bulkSelectedCount,
@@ -79,7 +79,11 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
   const onRows = new Set(selectedRows.flatMap((t) => t.labelIds));
   const removable = selection.all ? labels : labels.filter((l) => onRows.has(l.id));
 
-  const run = async (change: BulkChange, said: (n: number) => string) => {
+  const categorySubtitle = selection.all
+    ? bulkCategorySubtitleAllMatching(count)
+    : bulkCategorySubtitle(count, selectedRows.filter((t) => t.needsReview && !t.splits.length).length, selectedRows.filter((t) => t.splits.length).length);
+
+  const run = async (change: BulkChange, said: (r: BulkResult) => { text: string; canUndo: boolean }) => {
     setMenu(null);
     const before = selection;
     const target = selection.all && matching !== null ? { filter, expectedCount: matching } : { ids: shownIds };
@@ -93,13 +97,14 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
       void qc.invalidateQueries({ queryKey: txKeys.summaries });
       return;
     }
-    if (r.value.updated === 0) {
-      toast.show({ message: BULK.nothingChanged });
+    const result = said(r.value);
+    if (!result.canUndo) {
+      toast.show({ message: result.text });
       return;
     }
     const previous = r.value.previous;
     toast.show({
-      message: said(r.value.updated),
+      message: result.text,
       actionLabel: "Undo",
       onAction: () =>
         void writer.restoreMany(previous).then((u) => {
@@ -108,6 +113,9 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
     });
   };
 
+  /** For the web-only actions (reviewed, budgets). */
+  const counted = (text: (n: number) => string) => (r: BulkResult) =>
+    r.updated > 0 ? { text: text(r.updated), canUndo: true } : { text: BULK.nothingChanged, canUndo: false };
   const nameOf = (list: readonly { id: string; name: string }[], id: string) => list.find((x) => x.id === id)?.name ?? "";
 
   const extra = selection.all ? null : !allShown ? (
@@ -138,7 +146,7 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
         <BulkBarButton icon="Tag" onClick={() => setMenu("labels")}>
           {BULK.labels}
         </BulkBarButton>
-        <BulkBarButton icon="Check" onClick={() => void run({ kind: "reviewed", reviewed: true }, bulkMarkedReviewed)}>
+        <BulkBarButton icon="Check" onClick={() => void run({ kind: "reviewed", reviewed: true }, counted(bulkMarkedReviewed))}>
           {BULK.markReviewed}
         </BulkBarButton>
         <BulkBarButton onClick={() => setMenu("more")}>{BULK.more}</BulkBarButton>
@@ -147,10 +155,10 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
         </BulkBarButton>
       </BulkBar>
 
-      <Sheet open={menu === "category"} onOpenChange={(o) => setMenu(o ? "category" : null)} title={BULK.setCategory} subtitle={label}>
+      <Sheet open={menu === "category"} onOpenChange={(o) => setMenu(o ? "category" : null)} title={BULK.setCategory} subtitle={categorySubtitle}>
         <OptionGroup label={BULK.setCategory}>
           {categories.map((c) => (
-            <OptionRow key={c.id} title={c.name} selected={false} onSelect={() => void run({ kind: "category", categoryId: c.id }, (n) => bulkFiled(n, c.name))} />
+            <OptionRow key={c.id} title={c.name} selected={false} onSelect={() => void run({ kind: "category", categoryId: c.id }, (r) => bulkResultMessage("category", c.name, r))} />
           ))}
         </OptionGroup>
       </Sheet>
@@ -165,7 +173,7 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
                 title={l.name}
                 icon="Tag"
                 showChevron={false}
-                onClick={() => void run({ kind: "addLabel", labelId: l.id }, (n) => bulkLabelAdded(n, nameOf(labels, l.id)))}
+                onClick={() => void run({ kind: "addLabel", labelId: l.id }, (r) => bulkResultMessage("addLabel", nameOf(labels, l.id), r))}
               />
             ))}
           </ListCard>
@@ -179,7 +187,7 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
                     title={l.name}
                     icon="Close"
                     showChevron={false}
-                    onClick={() => void run({ kind: "removeLabel", labelId: l.id }, (n) => bulkLabelRemoved(n, nameOf(labels, l.id)))}
+                    onClick={() => void run({ kind: "removeLabel", labelId: l.id }, (r) => bulkResultMessage("removeLabel", nameOf(labels, l.id), r))}
                   />
                 ))}
               </ListCard>
@@ -190,9 +198,9 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
 
       <Sheet open={menu === "more"} onOpenChange={(o) => setMenu(o ? "more" : null)} title={BULK.more} subtitle={label}>
         <ListCard>
-          <NavigationRow title={BULK.needsReview} showChevron={false} onClick={() => void run({ kind: "reviewed", reviewed: false }, bulkMovedToNeedsReview)} />
-          <NavigationRow title={BULK.exclude} showChevron={false} onClick={() => void run({ kind: "excluded", excluded: true }, bulkExcluded)} />
-          <NavigationRow title={BULK.include} showChevron={false} onClick={() => void run({ kind: "excluded", excluded: false }, bulkIncluded)} />
+          <NavigationRow title={BULK.needsReview} showChevron={false} onClick={() => void run({ kind: "reviewed", reviewed: false }, counted(bulkMovedToNeedsReview))} />
+          <NavigationRow title={BULK.exclude} showChevron={false} onClick={() => void run({ kind: "excluded", excluded: true }, counted(bulkExcluded))} />
+          <NavigationRow title={BULK.include} showChevron={false} onClick={() => void run({ kind: "excluded", excluded: false }, counted(bulkIncluded))} />
         </ListCard>
       </Sheet>
     </>

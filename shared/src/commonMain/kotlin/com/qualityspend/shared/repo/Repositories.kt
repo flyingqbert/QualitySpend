@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.api.TransactionSnapshotDto
 import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
@@ -205,10 +206,53 @@ data class PagedState(
 interface TransactionPager {
     val filter: TransactionFilter
     val state: StateFlow<PagedState>
+    /**
+     * While true, a reload (a pull, a rule run elsewhere, a refused save) goes as deep as the list was and swaps in at
+     * once; if one of its pages fails, the old list stays with the error. False (the default) reloads page one only. Set
+     * it while selecting several, until a bulk save under way has ended too.
+     */
+    var keepDepth: Boolean
     suspend fun refresh()
     /** No-op when the end is reached or a load is running. */
     suspend fun loadMore()
 }
+
+/** Which purchases a bulk change is for. */
+sealed interface BulkTarget {
+    data class Rows(val ids: List<String>) : BulkTarget
+    /**
+     * Everything [filter] matches, found by the server; [expectedCount] is the number the person saw (a different one now
+     * is refused: [AppError.CountChanged]). [loadedIds]: that list's loaded rows, the only ones changed before the server
+     * answers.
+     */
+    data class Matching(val filter: TransactionFilter, val expectedCount: Int, val loadedIds: List<String>) : BulkTarget
+}
+
+sealed interface BulkChange {
+    /** By hand, and marks them reviewed. Split purchases are skipped: they keep their lines and review state. */
+    data class SetCategory(val categoryId: String) : BulkChange
+    data class AddLabel(val labelId: String) : BulkChange
+    data class RemoveLabel(val labelId: String) : BulkChange
+}
+
+/**
+ * The server's numbers: [updated] rows changed, [reviewed] of them left Needs review, [splitsKept] split purchases
+ * skipped. The words are `BulkDisplay.resultMessage`. [undo] is null when nothing changed, or when one of the rows was
+ * edited while this was saving.
+ */
+data class BulkOutcome(val updated: Int, val reviewed: Int, val splitsKept: Int, val undo: BulkUndo?)
+
+/** Takes one bulk change back ([TransactionsRepository.undoBulk]). Compared by identity. */
+class BulkUndo internal constructor(
+    internal val previous: List<TransactionSnapshotDto>,
+    /** The change reached rows no list had loaded, so lists reload after Undo. */
+    internal val reload: Boolean,
+    /** [TransactionStore.reloads] when the change began: a list that reloaded since has dropped rows Undo brings back. */
+    internal val reloads: Int = 0,
+)
+
+/** [skipped]: rows that couldn't be put back (gone or hidden now). */
+data class BulkUndone(val restored: Int, val skipped: Int)
 
 interface TransactionsRepository {
     fun pager(filter: TransactionFilter): TransactionPager
@@ -241,12 +285,19 @@ interface TransactionsRepository {
      */
     suspend fun restore(previous: Transaction): ApiResult<Transaction>
 
-    suspend fun bulkUpdate(
-        ids: List<String>,
-        categoryId: String? = null,
-        addLabelIds: List<String> = emptyList(),
-        markReviewed: Boolean = false,
-    ): ApiResult<Int>
+    /**
+     * One change to many purchases. Optimistic like every edit (split purchases are left alone for a category). Fails with
+     * [AppError.CountChanged] when "all matching" is a different number now, and [AppError.NotFound] when a row is gone;
+     * the lists reload after both.
+     */
+    suspend fun bulkUpdate(target: BulkTarget, change: BulkChange): ApiResult<BulkOutcome>
+    /** Puts the purchases back as they were before that change. [AppError.NotFound] if [openBulkUndo] has moved on. */
+    suspend fun undoBulk(undo: BulkUndo): ApiResult<BulkUndone>
+    /**
+     * The bulk change that can still be undone. Null once one of its purchases is edited again, a rule runs over past
+     * purchases or categories are merged: Undo would wipe that too, so take its message away.
+     */
+    val openBulkUndo: StateFlow<BulkUndo?>
 }
 
 interface CategoriesRepository {

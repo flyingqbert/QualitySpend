@@ -80,6 +80,7 @@ import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.DateFilter
 import com.qualityspend.shared.display.BulkDisplay
+import com.qualityspend.shared.repo.BulkChange
 import com.qualityspend.shared.display.ReviewDisplay
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.accessibilityText
@@ -451,7 +452,7 @@ object WebGolden {
             put("more", BulkDisplay.MORE); put("clear", BulkDisplay.CLEAR); put("needsReview", BulkDisplay.NEEDS_REVIEW)
             put("exclude", BulkDisplay.EXCLUDE); put("include", BulkDisplay.INCLUDE); put("addLabel", BulkDisplay.ADD_LABEL)
             put("removeLabel", BulkDisplay.REMOVE_LABEL); put("toolbarLabel", BulkDisplay.TOOLBAR_LABEL)
-            put("nothingChanged", BulkDisplay.NOTHING_CHANGED)
+            put("nothingChanged", BulkDisplay.NOTHING_CHANGED); put("onlySplits", BulkDisplay.ONLY_SPLITS)
         })
         put("selectLabels", buildJsonArray {
             data.transactions.forEach { t ->
@@ -466,6 +467,7 @@ object WebGolden {
                     put("selectShown", BulkDisplay.selectShownLabel(n)); put("selected", BulkDisplay.selectedCount(n))
                     put("selectAllMatching", BulkDisplay.selectAllMatching(n)); put("allMatchingSelected", BulkDisplay.allMatchingSelected(n))
                     put("tooManyMatching", BulkDisplay.tooManyMatching(n))
+                    put("categorySubtitleAllMatching", BulkDisplay.categorySubtitleAllMatching(n))
                     put("filed", BulkDisplay.filed(n, nameOf(FakeQualitySpendData.CAT_GROCERIES)!!))
                     put("labelAdded", BulkDisplay.labelAdded(n, "Kids")); put("labelRemoved", BulkDisplay.labelRemoved(n, "Kids"))
                     put("markedReviewed", BulkDisplay.markedReviewed(n)); put("movedToNeedsReview", BulkDisplay.movedToNeedsReview(n))
@@ -478,6 +480,33 @@ object WebGolden {
                 add(buildJsonObject {
                     put("cents", buildJsonArray { cs.forEach { add(JsonPrimitive(it)) } })
                     put("text", BulkDisplay.selectedAmounts(cs.map(::Money)))
+                })
+            }
+        })
+        // Every result: filed (reviewed and splits kept, one and many), only splits, nothing; labels say only their count.
+        put("results", buildJsonArray {
+            val changes = listOf(
+                Triple("category", BulkChange.SetCategory("c"), "Groceries"), Triple("addLabel", BulkChange.AddLabel("l"), "Kids"),
+                Triple("removeLabel", BulkChange.RemoveLabel("l"), "Kids"),
+            )
+            val numbers = listOf(
+                Triple(3, 0, 0), Triple(2, 1, 0), Triple(2, 2, 0), Triple(2, 1, 1), Triple(1, 0, 2), Triple(1000, 1000, 0),
+                Triple(1, 1, 1234), Triple(0, 0, 1), Triple(0, 0, 3), Triple(0, 0, 0),
+            )
+            changes.forEach { (kind, change, name) ->
+                numbers.forEach { (updated, reviewed, splits) ->
+                    val m = BulkDisplay.resultMessage(change, name, updated, reviewed, splits)
+                    add(buildJsonObject {
+                        put("change", kind); put("name", name); put("updated", updated); put("reviewed", reviewed); put("splitsKept", splits)
+                        put("text", m.text); put("canUndo", m.canUndo)
+                    })
+                }
+            }
+        })
+        put("categorySubtitles", buildJsonArray {
+            listOf(Triple(3, 0, 0), Triple(3, 1, 0), Triple(3, 1, 1), Triple(3, 0, 2), Triple(1, 0, 1), Triple(1000, 1000, 0)).forEach { (n, review, splits) ->
+                add(buildJsonObject {
+                    put("selected", n); put("needReview", review); put("splits", splits); put("text", BulkDisplay.categorySubtitle(n, review, splits))
                 })
             }
         })

@@ -3,13 +3,14 @@ package com.qualityspend.shared.repo
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.QualitySpendApi
+import com.qualityspend.shared.api.RestoreTransactionsRequest
 import com.qualityspend.shared.api.TransactionDto
-import com.qualityspend.shared.api.TransactionPage
 import com.qualityspend.shared.api.TransactionQuery
 import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.map
+import com.qualityspend.shared.display.BulkDisplay
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.model.ReviewQueue
@@ -17,6 +18,7 @@ import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.toDomain
 import com.qualityspend.shared.model.toDto
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,34 +136,99 @@ internal class TransactionsRepositoryImpl(
         return mutate(id, { it.copy(splits = previous.splits) }) { api.setSplits(id, previous.splits.map { s -> s.toDto() }) }
     }
 
-    override suspend fun bulkUpdate(
-        ids: List<String>,
-        categoryId: String?,
-        addLabelIds: List<String>,
-        markReviewed: Boolean,
-    ): ApiResult<Int> {
-        val before = ids.mapNotNull { store[it] }
-        val after = before.map { t ->
-            t.copy(
-                categoryId = categoryId ?: t.categoryId,
-                categorySource = if (categoryId != null) CategorySource.Manual else t.categorySource,
-                splits = if (categoryId != null) emptyList() else t.splits,
-                labelIds = (t.labelIds + addLabelIds).distinct(),
-                needsReview = if (markReviewed) false else t.needsReview,
-            )
-        }
-        before.zip(after).forEach { (b, a) -> store.replace(b, a) }
-        val result = api.bulkUpdate(BulkTransactionUpdate(ids = ids, categoryId = categoryId, addLabelIds = addLabelIds, markReviewed = markReviewed))
-        return when (result) {
+    // ---------- bulk ----------
+
+    override val openBulkUndo: StateFlow<BulkUndo?> = store.bulk.open
+
+    override suspend fun bulkUpdate(target: BulkTarget, change: BulkChange): ApiResult<BulkOutcome> {
+        val ids = when (target) {
+            is BulkTarget.Rows -> target.ids
+            is BulkTarget.Matching -> target.loadedIds
+        }.distinct()
+        // "All matching" also changes rows nobody loaded, so it may touch the ones an open Undo is about.
+        val save = store.bulk.begin(ids.takeIf { target is BulkTarget.Rows })
+        val reloads = store.reloads.value
+        val guesses = store.edit(ids) { change.applyTo(it) }
+        return when (val r = api.bulkUpdate(bulkRequest(target, change, ids))) {
             is ApiResult.Ok -> {
+                val previous = r.value.previous
+                val changed = previous.mapTo(HashSet()) { it.id }
+                val edited = store.bulk.editedSince(save)
+                // The server left these alone (split there, not in this copy).
+                rollBack(guesses.filter { it.id !in changed })
+                // Once more: a reload may have put old rows back, and "all matching" reaches cached rows of other lists.
+                store.edit(changed.filter { it !in edited }, notify = false) { change.applyTo(it) }
+                val matching = target is BulkTarget.Matching
+                val undo = store.bulk.finish(
+                    save,
+                    if (previous.isEmpty()) null else BulkUndo(previous, reload = matching, reloads = reloads),
+                )
                 coordinator.dataChanged()
-                ApiResult.Ok(result.value.updated)
+                if (matching) store.markStale()
+                ApiResult.Ok(BulkOutcome(r.value.updated, r.value.reviewed, r.value.splitsKept, undo))
             }
             is ApiResult.Err -> {
-                before.zip(after).forEach { (b, a) -> if (store[a.id] == a) store.replace(a, b) }
-                result
+                store.bulk.finish(save)
+                rollBack(guesses)
+                val e = r.error
+                when {
+                    e is AppError.CountChanged -> {
+                        store.markStale()
+                        r
+                    }
+                    // One unknown id refuses them all; the server's text names the field, not the problem.
+                    e is AppError.Validation && e.field == "ids" -> {
+                        store.markStale()
+                        ApiResult.Err(AppError.NotFound(BulkDisplay.ROWS_GONE))
+                    }
+                    else -> r
+                }
             }
         }
+    }
+
+    private fun bulkRequest(target: BulkTarget, change: BulkChange, ids: List<String>): BulkTransactionUpdate {
+        val rows = when (target) {
+            is BulkTarget.Rows -> BulkTransactionUpdate(ids = ids)
+            is BulkTarget.Matching -> BulkTransactionUpdate(filter = target.filter.toBulkFilter(), expectedCount = target.expectedCount)
+        }
+        return when (change) {
+            is BulkChange.SetCategory -> rows.copy(categoryId = change.categoryId, markReviewed = true)
+            is BulkChange.AddLabel -> rows.copy(addLabelIds = listOf(change.labelId))
+            is BulkChange.RemoveLabel -> rows.copy(removeLabelIds = listOf(change.labelId))
+        }
+    }
+
+    override suspend fun undoBulk(undo: BulkUndo): ApiResult<BulkUndone> {
+        if (!store.bulk.take(undo)) return ApiResult.Err(AppError.NotFound(BulkDisplay.UNDO_CLOSED))
+        val snapshots = undo.previous.associateBy { it.id }
+        val save = store.bulk.begin(snapshots.keys)
+        val unknown = snapshots.keys.any { store[it] == null }
+        val guesses = store.edit(snapshots.keys) { snapshots.getValue(it.id).applyTo(it) }
+        return when (val r = api.restoreTransactions(RestoreTransactionsRequest(undo.previous))) {
+            is ApiResult.Ok -> {
+                val fresh = r.value.items.map { it.toDomain() }.associateBy { it.id }
+                val edited = store.bulk.editedSince(save)
+                rollBack(guesses.filter { it.id !in fresh })
+                store.edit(fresh.keys.filter { it !in edited }) { fresh.getValue(it.id) }
+                store.bulk.finish(save)
+                coordinator.dataChanged()
+                // A list that reloaded since the change left out rows that match again now.
+                if (undo.reload || unknown || r.value.skipped > 0 || store.reloads.value != undo.reloads) store.markStale()
+                ApiResult.Ok(BulkUndone(r.value.restored, r.value.skipped))
+            }
+            is ApiResult.Err -> {
+                store.bulk.finish(save)
+                rollBack(guesses)
+                r
+            }
+        }
+    }
+
+    /** Puts back each row that is still what we guessed; a newer edit stays. */
+    private fun rollBack(guesses: List<TxnChange>) {
+        val byId = guesses.associateBy { it.id }
+        store.edit(byId.keys) { t -> byId.getValue(t.id).let { if (t == it.after) it.before!! else t } }
     }
 
     /**
@@ -174,6 +241,7 @@ internal class TransactionsRepositoryImpl(
         optimistic: (Transaction) -> Transaction,
         call: suspend () -> ApiResult<TransactionDto>,
     ): ApiResult<Transaction> {
+        store.bulk.edited(listOf(id))
         val before = store[id]
         val guess = before?.let(optimistic)
         if (guess != null) store.replace(before, guess)
@@ -202,6 +270,9 @@ internal class TransactionsRepositoryImpl(
         val loaded: Boolean = false,
         val error: AppError? = null,
     )
+
+    /** One reload's rows (a page, or as many as [TransactionPager.keepDepth] asked for). */
+    private class Loaded(val rows: List<Transaction>, val nextCursor: String?)
 
     private inner class Pager(override val filter: TransactionFilter, started: SharingStarted) : TransactionPager {
         private val meta = MutableStateFlow(PagerMeta())
@@ -242,29 +313,50 @@ internal class TransactionsRepositoryImpl(
             combine(meta, store.cache) { _, _ -> build(meta.value, store.cache.value) }.collect { send(it) }
         }.stateIn(scope, started, build(meta.value, store.cache.value))
 
+        @Volatile override var keepDepth: Boolean = false
+
         override suspend fun refresh() = mutex.withLock {
             meta.update { it.copy(loading = true, error = null) }
             var tick: Int
-            var r: ApiResult<TransactionPage>
+            var r: ApiResult<Loaded>
             do {
                 tick = store.staleTicks.value
                 val generation = coordinator.generation
-                r = api.transactions(query(null))
+                r = load(generation)
                 // Cleared meanwhile (join, leave, sign-out): these rows are the old data owner's, so load again.
             } while (coordinator.generation != generation)
             when (r) {
                 is ApiResult.Ok -> {
                     seenStale = tick
-                    val rows = r.value.items.map { it.toDomain() }
+                    val rows = r.value.rows
                     store.putAll(rows)
                     meta.value = PagerMeta(
-                        ids = rows.map { it.id },
+                        ids = rows.map { it.id }.distinct(),
                         cursor = r.value.nextCursor,
                         endReached = r.value.nextCursor == null,
                         loaded = true,
                     )
+                    store.reloads.update { it + 1 }
                 }
                 is ApiResult.Err -> meta.update { it.copy(loading = false, error = r.error) }
+            }
+        }
+
+        /** Page one; with [keepDepth], on until the oldest row the list had, or the end. Any page failing fails it all. */
+        private suspend fun load(generation: Int): ApiResult<Loaded> {
+            val oldest = if (keepDepth) meta.value.ids.asReversed().firstNotNullOfOrNull { store[it] } else null
+            val rows = mutableListOf<Transaction>()
+            var cursor: String? = null
+            while (true) {
+                val query = query(cursor).let { if (oldest == null) it else it.copy(limit = DEEP_PAGE) }
+                val page = when (val r = api.transactions(query)) {
+                    is ApiResult.Ok -> r.value
+                    is ApiResult.Err -> return r
+                }
+                rows += page.items.map { it.toDomain() }
+                cursor = page.nextCursor
+                val deepEnough = oldest == null || rows.isNotEmpty() && transactionOrder.compare(rows.last(), oldest) >= 0
+                if (cursor == null || deepEnough || coordinator.generation != generation) return ApiResult.Ok(Loaded(rows, cursor))
             }
         }
 
@@ -306,6 +398,9 @@ internal class TransactionsRepositoryImpl(
     override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> =
         api.transactionSummary(filter.toQuery(cursor = null)).map { TransactionSummary(it.count, Money(it.totalCents), it.excludedCount) }
 }
+
+/** Rows per page when a reload goes as deep as the list was (the server's most). */
+private const val DEEP_PAGE = 200
 
 internal fun TransactionFilter.toQuery(cursor: String?) = TransactionQuery(
     month = month?.toString(),

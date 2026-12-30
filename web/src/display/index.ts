@@ -68,6 +68,9 @@ export {
   bulkMovedToNeedsReview,
   bulkExcluded,
   bulkIncluded,
+  bulkResultMessage,
+  bulkCategorySubtitle,
+  bulkCategorySubtitleAllMatching,
   bulkUndone,
 } from "./bulk";
 export {

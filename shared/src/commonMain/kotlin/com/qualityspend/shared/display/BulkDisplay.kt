@@ -1,11 +1,14 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.repo.BulkChange
+
+/** What a finished bulk change says; [canUndo] false = nothing was changed. */
+data class BulkMessage(val text: String, val canUndo: Boolean)
 
 /**
- * The bulk bar's words (web Transactions: row checkboxes, "Select all N matching", the bar's actions and the one Undo
- * toast). Android has no bulk editing; iOS would use these if it adds it. Tested word for word on the web against
- * `web/test/golden/bulk.json`.
+ * The words for changing several transactions at once: the web's bulk bar, and selecting on the phones
+ * ([TransactionSelection]). The ones the web uses are tested word for word against `web/test/golden/bulk.json`.
  */
 object BulkDisplay {
     /** Most rows one bulk change touches (the server's `BULK_MAX`). */
@@ -22,6 +25,66 @@ object BulkDisplay {
     const val ADD_LABEL = "Add a label"
     const val REMOVE_LABEL = "Remove a label"
     const val TOOLBAR_LABEL = "Selected transactions"
+
+    // ---------- Selecting on the phones ----------
+
+    /** The top bar's button, and a row's TalkBack / VoiceOver action. */
+    const val SELECT = "Select"
+    /** iOS's button. */
+    const val CANCEL = "Cancel"
+    /** Android's × (read aloud). */
+    const val CANCEL_LABEL = "Cancel selection"
+    /** In the Needs review intro's place while selecting. */
+    const val TAP_TO_SELECT = "Tap purchases to select them."
+    /** The title while the count is asked for again, and the select-all row's caption. */
+    const val ALL_MATCHING = "All matching"
+    /** Over [MAX] ticked by hand. */
+    const val TOO_MANY_SELECTED = "Select up to 1,000 at once."
+    /** A ticked purchase was gone, so the server changed none. */
+    const val ROWS_GONE = "Some of these are no longer there. Check the list and try again."
+    /** Undo tapped just as it closed. */
+    const val UNDO_CLOSED = "These changed since, so there's nothing to undo."
+    /** Only split purchases: before the sheet opens, or as the result. */
+    const val ONLY_SPLITS = "Split purchases keep their splits. Open one to change it."
+
+    /** "Search: costco". */
+    fun searchCaption(search: String): String = "Search: $search"
+
+    /** "All matching", or "All matching “costco”" while searching. */
+    fun allMatchingCaption(search: String): String = if (search.isEmpty()) ALL_MATCHING else "$ALL_MATCHING “$search”"
+
+    /** One of all matching was unticked: "Only the 49 loaded rows are selected now." */
+    fun onlyLoadedSelected(count: Int): String =
+        if (count == 1) "Only the 1 loaded row is selected now." else "Only the ${count.grouped()} loaded rows are selected now."
+
+    /** Ticked rows left the list: "1 selected purchase is no longer in this list." */
+    fun noLongerInList(count: Int): String =
+        if (count == 1) "1 selected purchase is no longer in this list." else "${count.grouped()} selected purchases are no longer in this list."
+
+    /** A label row, read aloud: the same label can be in both lists. */
+    fun addLabelSpoken(labelName: String): String = "Add label $labelName"
+    fun removeLabelSpoken(labelName: String): String = "Remove label $labelName"
+
+    // ---------- The Set category sheet's subtitle: what a tap will do ----------
+
+    /** "3 selected. Marks 1 reviewed. 1 split purchase keeps its split."; just "3 selected" when neither is true. */
+    fun categorySubtitle(selected: Int, needReview: Int, splits: Int): String {
+        val more = listOfNotNull(
+            "Marks ${needReview.grouped()} reviewed.".takeIf { needReview > 0 },
+            when {
+                splits <= 0 -> null
+                splits == 1 -> "1 split purchase keeps its split."
+                else -> "${splits.grouped()} split purchases keep their splits."
+            },
+        )
+        return if (more.isEmpty()) selectedCount(selected) else "${selectedCount(selected)}. ${more.joinToString(" ")}"
+    }
+
+    /** "All 214 matching selected. Marks them reviewed. Split purchases keep their splits." */
+    fun categorySubtitleAllMatching(count: Int): String =
+        "${allMatchingSelected(count)}. Marks them reviewed. Split purchases keep their splits."
+
+    // ---------- The web's checkboxes and bar ----------
 
     /** A row's checkbox: "Select Chipotle, $23.85". */
     fun selectLabel(merchant: String, amount: Money): String = "Select $merchant, ${amount.format()}"
@@ -46,6 +109,30 @@ object BulkDisplay {
     fun tooManyMatching(count: Int): String = "${count.grouped()} match. Narrow the filters to change up to ${MAX.grouped()} at once."
 
     // ---------- The toast after a bulk change (with Undo) ----------
+
+    /**
+     * What [change] did, from the server's numbers: "Filed 2 as Groceries. 1 marked reviewed. 1 split purchase kept its
+     * split." [name]: the category's or label's. Undo is offered only when something changed.
+     */
+    fun resultMessage(change: BulkChange, name: String, updated: Int, reviewed: Int, splitsKept: Int): BulkMessage = when {
+        updated <= 0 -> BulkMessage(if (change is BulkChange.SetCategory && splitsKept > 0) ONLY_SPLITS else NOTHING_CHANGED, canUndo = false)
+        else -> BulkMessage(
+            when (change) {
+                is BulkChange.SetCategory -> listOfNotNull(
+                    filed(updated, name),
+                    "${reviewed.grouped()} marked reviewed.".takeIf { reviewed > 0 },
+                    when {
+                        splitsKept <= 0 -> null
+                        splitsKept == 1 -> "1 split purchase kept its split."
+                        else -> "${splitsKept.grouped()} split purchases kept their splits."
+                    },
+                ).joinToString(" ")
+                is BulkChange.AddLabel -> labelAdded(updated, name)
+                is BulkChange.RemoveLabel -> labelRemoved(updated, name)
+            },
+            canUndo = true,
+        )
+    }
 
     /** "Filed 3 as Groceries." */
     fun filed(count: Int, categoryName: String): String = "Filed ${count.grouped()} as $categoryName."

@@ -82,6 +82,8 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     private var nextId = 1
 
     internal val txns = MutableStateFlow(data.transactions)
+    /** The bulk change that can still be undone; closed by the same edits as in the real repositories. */
+    internal val bulk = com.qualityspend.shared.repo.BulkUndoTracker()
     internal val cats = MutableStateFlow(data.categories)
     internal val labels = MutableStateFlow(data.labels)
     internal val rules = MutableStateFlow(data.rules)

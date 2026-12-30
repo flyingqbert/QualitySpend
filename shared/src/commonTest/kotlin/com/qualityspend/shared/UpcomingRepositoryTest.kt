@@ -284,4 +284,15 @@ class UpcomingRepositoryTest {
         repo.restore(FakeUpcoming.VENMO)
         assertEquals(listOf("YMCA"), repo.list.value.value!!.dismissed.map { it.merchant })
     }
+
+    @Test fun `bringing a merchant back labels its charges, so an open bulk Undo closes - hiding one doesn't`() = test { env ->
+        val undo = com.qualityspend.shared.repo.BulkUndo(emptyList(), reload = false)
+        env.store.bulk.finish(env.store.bulk.begin(emptyList()), undo)
+        env.server.on("POST /v1/upcoming/${FakeUpcoming.XCEL}/dismiss") { ok(json(UpcomingDismissResult(FakeUpcoming.XCEL, dismissed = true))) }
+        env.server.on("POST /v1/upcoming/${FakeUpcoming.XCEL}/restore") { ok(json(UpcomingDismissResult(FakeUpcoming.XCEL, dismissed = false))) }
+        assertIs<ApiResult.Ok<*>>(env.repo.dismiss(FakeUpcoming.XCEL))
+        assertEquals(undo, env.store.bulk.open.value)
+        assertIs<ApiResult.Ok<*>>(env.repo.restore(FakeUpcoming.XCEL))
+        assertNull(env.store.bulk.open.value)
+    }
 }

@@ -16,6 +16,7 @@ export type AppErrorKind =
   | "already_linked"
   | "not_found"
   | "validation"
+  | "count_changed"
   | "upgrade_required"
   | "plaid"
   | "owner_only"
@@ -89,7 +90,7 @@ export function fromCode(status: number, code: string | null | undefined, messag
     case "already_paid":
       return same("validation", message ?? "That purchase is already paid from a goal.", { field: null });
     case "count_changed":
-      return same("validation", message ?? "The list changed. Check it and try again.", { field: null });
+      return same("count_changed", message ?? "The list changed. Check it and try again.");
     // Family accounts (shared `AppError.OwnerOnly` … `AlreadyMember`; has_members, not_member, rate_limited are Validation).
     case "owner_only":
       return same("owner_only", message ?? "Only the family's owner can do this.");

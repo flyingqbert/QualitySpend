@@ -5,6 +5,9 @@ import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.BulkUpdateResponse
+import com.qualityspend.shared.api.SplitsRequest
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.ErrorResponse
@@ -31,6 +34,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -497,6 +501,109 @@ class WebApiGapsTest {
                     setBody(RestoreTransactionsRequest(listOf(kwikSnapshot.copy(categorySource = "bank"))))
                 }.status,
             )
+        }
+    }
+
+    // ---------- Multi-select (design/multi-select/plan.md §7.1): a category skips split purchases
+
+    /** Cub, Aldi (reviewed) and Target, which is split Household $38.20 / Kids $25.99; all in November 2026. */
+    private suspend fun HttpClient.threeWithASplit(plaid: FakePlaid): Map<String, TransactionDto> {
+        plaid.page(
+            added = listOf(
+                txn("c", "Cub", 86.42, date = "2026-11-19", primary = null),
+                txn("a", "Aldi", 20.0, date = "2026-11-18", primary = null),
+                txn("t", "Target", 64.19, date = "2026-11-17", primary = null),
+            ),
+        )
+        linkAndSync()
+        put("/v1/transactions/${byMerchant("Target").id}/splits") {
+            setBody(SplitsRequest(listOf(SplitDto(categoryId("Household"), 3820), SplitDto(categoryId("Kids & school"), 2599))))
+        }
+        patch("/v1/transactions/${byMerchant("Aldi").id}") { setBody(TransactionUpdate(reviewed = true)) }
+        return page().items.associateBy { it.merchant }
+    }
+
+    private suspend fun HttpClient.spent(category: String): Long =
+        get("/v1/budgets/2026-11").body<BudgetMonthDto>().let { b -> categoryId(category).let { id -> b.lines.firstOrNull { it.categoryId == id }?.spentCents ?: 0 } }
+
+    @Test fun `a bulk category skips split purchases and says how many, and counts what left Needs review`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val before = matt.threeWithASplit(plaid)
+            val target = before["Target"]!!
+            assertTrue(target.needsReview)
+            assertEquals(2, target.splits.size)
+            val groceries = matt.categoryId("Groceries")
+            val household = matt.spent("Household")
+            val kids = matt.spent("Kids & school")
+            assertEquals(3820, household)
+
+            val all = before.values.map { it.id }
+            val r: BulkUpdateResponse = matt.bulk(BulkTransactionUpdate(ids = all, categoryId = groceries, markReviewed = true)).body()
+            assertEquals(2, r.updated)
+            assertEquals(setOf(before["Cub"]!!.id, before["Aldi"]!!.id), r.previous.map { it.id }.toSet())
+            assertEquals(1, r.splitsKept)
+            assertEquals(1, r.reviewed) // Aldi was reviewed already
+            assertEquals(target, matt.byMerchant("Target")) // lines, category, source and review state
+            assertEquals(household, matt.spent("Household"))
+            assertEquals(kids, matt.spent("Kids & school"))
+            assertEquals(8642 + 2000, matt.spent("Groceries"))
+
+            // Only split purchases: nothing to do, nothing to undo.
+            val only: BulkUpdateResponse = matt.bulk(BulkTransactionUpdate(ids = listOf(target.id), categoryId = groceries, markReviewed = true)).body()
+            assertEquals(BulkUpdateResponse(updated = 0, previous = emptyList(), splitsKept = 1, reviewed = 0), only)
+            assertEquals(target, matt.byMerchant("Target"))
+
+            // Without a category, reviewing reaches it as before.
+            val reviewed: BulkUpdateResponse = matt.bulk(BulkTransactionUpdate(ids = all, markReviewed = true)).body()
+            assertEquals(3, reviewed.updated)
+            assertEquals(3, reviewed.previous.size)
+            assertEquals(0, reviewed.splitsKept)
+            assertEquals(1, reviewed.reviewed)
+            assertFalse(matt.byMerchant("Target").needsReview)
+            // Back to Needs review isn't "reviewed".
+            assertEquals(0, matt.bulk(BulkTransactionUpdate(ids = all, reviewed = false)).body<BulkUpdateResponse>().reviewed)
+        }
+    }
+
+    @Test fun `in a mixed bulk request labels and excluded reach split purchases, category and review don't, and restore puts all back`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val before = matt.threeWithASplit(plaid)
+            val groceries = matt.categoryId("Groceries")
+            val trip: LabelDto = matt.post("/v1/labels") { setBody(mapOf("name" to "Trip")) }.body()
+            val r: BulkUpdateResponse = matt.bulk(
+                BulkTransactionUpdate(ids = before.values.map { it.id }, categoryId = groceries, addLabelIds = listOf(trip.id), excluded = true, reviewed = true),
+            ).body()
+            assertEquals(3, r.updated)
+            assertEquals(before.values.map { it.id }.toSet(), r.previous.map { it.id }.toSet())
+            assertEquals(1, r.splitsKept)
+            assertEquals(1, r.reviewed)
+
+            val after = matt.page().items.associateBy { it.merchant }
+            assertEquals(before["Target"]!!.copy(labelIds = listOf(trip.id), excluded = true), after["Target"])
+            for (m in listOf("Cub", "Aldi")) {
+                assertEquals(groceries, after[m]!!.categoryId, m)
+                assertEquals(listOf(trip.id), after[m]!!.labelIds, m)
+                assertTrue(after[m]!!.excluded && !after[m]!!.needsReview, m)
+            }
+            assertEquals(3, matt.restore(r.previous).restored)
+            assertEquals(before, matt.page().items.associateBy { it.merchant })
+        }
+    }
+
+    @Test fun `expectedCount counts split purchases, the number the list showed`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            matt.threeWithASplit(plaid)
+            val req = BulkTransactionUpdate(filter = TransactionFilterDto(month = "2026-11"), categoryId = matt.categoryId("Groceries"), markReviewed = true)
+            assertEquals(HttpStatusCode.Conflict, matt.bulk(req.copy(expectedCount = 2)).status)
+            val r: BulkUpdateResponse = matt.bulk(req.copy(expectedCount = 3)).body()
+            assertEquals(2, r.updated)
+            assertEquals(1, r.splitsKept)
         }
     }
 

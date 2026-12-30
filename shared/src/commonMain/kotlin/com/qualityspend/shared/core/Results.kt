@@ -58,6 +58,11 @@ sealed interface AppError {
     data class NotFound(override val message: String = "It's no longer there.") : AppError
     /** [field]: the request field the server said it's about ("goalCents", "name"), when it said. */
     data class Validation(override val message: String, val field: String? = null) : AppError
+    /**
+     * 409 `count_changed`: a change to "all 214 matching" found a different number, so nothing was changed. [message] is
+     * the server's sentence with both numbers. Reload the list and ask for the count again.
+     */
+    data class CountChanged(override val message: String = "The list changed. Check it and try again.") : AppError
     /** 426 `upgrade_required`: this build is older than the server's minimum; nothing works until it's updated. */
     data object UpgradeRequired : AppError {
         override val message = "This version of QualitySpend is out of date. Update the app to keep going."
@@ -93,7 +98,7 @@ sealed interface AppError {
             "bad_request", "missing_device" -> Validation(message ?: "Check what you entered.", field)
             "goal_closed" -> Validation(message ?: "This goal is complete. Reopen it to change its history.")
             "already_paid" -> Validation(message ?: "That purchase is already paid from a goal.")
-            "count_changed" -> Validation(message ?: "The list changed. Check it and try again.")
+            "count_changed" -> CountChanged(message ?: "The list changed. Check it and try again.")
             "owner_only" -> OwnerOnly(message ?: "Only the family's owner can do this.")
             "invalid_code" -> InvalidCode(message ?: "This code isn't valid for your email, or it has expired.")
             "has_banks" -> HasBanks(message ?: "Remove your linked banks before joining a family.")

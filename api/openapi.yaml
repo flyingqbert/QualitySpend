@@ -3091,7 +3091,7 @@ paths:
   "/v1/transactions/bulk":
     post:
       operationId: postTransactionsBulk
-      summary: "Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); returns the rows' previous state"
+      summary: "Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); a category skips split purchases (splitsKept); returns the rows' previous state"
       tags: [transactions]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -4138,7 +4138,7 @@ components:
           format: int32
     BulkUpdateResponse:
       type: object
-      required: [updated, previous]
+      required: [updated, previous, splitsKept, reviewed]
       properties:
         updated:
           type: integer
@@ -4147,6 +4147,12 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/TransactionSnapshotDto"
+        splitsKept:
+          type: integer
+          format: int32
+        reviewed:
+          type: integer
+          format: int32
     CategoryDto:
       type: object
       required: [id, name, position, monthlyBudgetCents, rollover, archived]

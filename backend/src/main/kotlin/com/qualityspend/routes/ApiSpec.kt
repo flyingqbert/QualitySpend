@@ -278,7 +278,7 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     ),
     Endpoint(
         "POST", "/v1/transactions/bulk",
-        "Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); returns the rows' previous state",
+        "Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); a category skips split purchases (splitsKept); returns the rows' previous state",
         request = serializer<BulkTransactionUpdate>(), response = serializer<BulkUpdateResponse>(),
         conflicts = listOf("paid_from_savings", "count_changed"),
     ),

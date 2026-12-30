@@ -39,11 +39,14 @@ export type BulkChange =
  */
 export type BulkTarget = { ids: readonly string[] } | { filter: TxnFilter; expectedCount: number };
 
-/** What [change] does to one row, as the server does it (a bulk category is `manual` and keeps split lines). */
+/**
+ * What [change] does to one row, as the server does it: a bulk category is `manual`, marks the row reviewed, and skips
+ * split purchases (their lines, category and review state stay).
+ */
 export function applyBulkChange(t: Txn, change: BulkChange): Txn {
   switch (change.kind) {
     case "category":
-      return { ...t, categoryId: change.categoryId, categorySource: "manual", ruleId: null };
+      return t.splits.length ? t : { ...t, categoryId: change.categoryId, categorySource: "manual", ruleId: null, needsReview: false };
     case "addLabel":
       return t.labelIds.includes(change.labelId) ? t : { ...t, labelIds: [...t.labelIds, change.labelId] };
     case "removeLabel":
@@ -58,7 +61,7 @@ export function applyBulkChange(t: Txn, change: BulkChange): Txn {
 function bulkBody(change: BulkChange): Omit<BulkBody, "ids" | "filter" | "expectedCount"> {
   switch (change.kind) {
     case "category":
-      return { categoryId: change.categoryId };
+      return { categoryId: change.categoryId, markReviewed: true };
     case "addLabel":
       return { addLabelIds: [change.labelId] };
     case "removeLabel":

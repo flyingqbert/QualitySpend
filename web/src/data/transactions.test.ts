@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import rules from "../../test/fixtures/rules.json";
 import fixture from "../../test/fixtures/transactions.json";
 import type { Api } from "@/api/client";
-import { TxnWriter } from "./transactions";
+import { applyBulkChange, TxnWriter } from "./transactions";
 import { txKeys, type TxnPages } from "./txnCache";
 import { EMPTY_FILTER, type Txn } from "./txnFilter";
 
@@ -227,6 +227,28 @@ describe("TxnWriter", () => {
     expect(u.ok && u.value).toMatchObject({ restored: 1, skipped: 0 });
     expect(calls[1]).toMatchObject({ method: "POST", path: "/v1/transactions/restore", init: { body: { items: previous } } });
     expect(row(ALL, holiday.id)).toEqual(holiday);
+  });
+
+  it("a bulk category marks rows reviewed and leaves a split purchase as it was, lines and all", async () => {
+    const { qc, row } = seeded();
+    const target = { ...byId("txn-target"), needsReview: true }; // split Household / Kids & school
+    expect(target.splits).toHaveLength(2);
+    qc.setQueryData(ALL, page(rows.map((t) => (t.id === target.id ? target : t))));
+    const reply = deferred();
+    const { api, calls } = fakeApi(() => reply.promise);
+    const w = new TxnWriter(api, qc);
+
+    const pending = w.bulk({ ids: ["txn-chipotle", target.id] }, { kind: "category", categoryId: "cat-groceries" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls[0]!.init.body).toEqual({ ids: ["txn-chipotle", target.id], categoryId: "cat-groceries", markReviewed: true });
+    expect(row(ALL)).toMatchObject({ categoryId: "cat-groceries", categorySource: "manual", needsReview: false });
+    expect(row(ALL, target.id)).toEqual(target);
+
+    reply.resolve(ok({ updated: 1, previous: [], splitsKept: 1, reviewed: 1 }));
+    expect((await pending).ok).toBe(true);
+    expect(row(ALL, target.id)).toEqual(target);
+    // A label still reaches it.
+    expect(applyBulkChange(target, { kind: "addLabel", labelId: "lbl-trip" }).labelIds).toContain("lbl-trip");
   });
 
   it("single-row Undo keeps a rule-filed row's rule link", async () => {
