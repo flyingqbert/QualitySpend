@@ -15,7 +15,7 @@ h1{font:600 26px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}h2{font:600
 .intro{color:#55575C;font-size:14px;max-width:860px;margin:0 0 18px}
 .g{display:flex;flex-wrap:wrap;gap:28px 22px;align-items:flex-start}
 .fig{width:383px;margin:0}.fig.wide{width:610px}.lab{font-size:13px;margin:0 0 8px;min-height:76px;color:#55575C}.lab b{color:#17181A;font-weight:600;display:block;font-size:14px}.short .lab{min-height:58px}
-.rec .lab b::after{content:"Recommended";margin-left:8px;border:1px solid #2153C4;color:#2153C4;border-radius:99px;padding:1px 8px;font-size:12px}
+.rec .lab b::after{content:"Chosen";margin-left:8px;border:1px solid #2153C4;color:#2153C4;border-radius:99px;padding:1px 8px;font-size:12px}
 .ph{--f:1;background:var(--ground);border:1px solid var(--frame);border-radius:18px;padding:10px;color:var(--ink)}.ph.f15{--f:1.5}
 .card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;overflow:hidden}
 .ttl{padding:16px 16px 12px}.ttl b{display:block;font:600 calc(17px*var(--f))/1.3 "Space Grotesk",Inter,sans-serif}.ttl span{display:block;margin-top:2px;font-weight:500;font-size:calc(14px*var(--f))}
@@ -39,7 +39,7 @@ h1{font:600 26px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}h2{font:600
 .band .row{padding:0 12px 0 16px}.band .row+.row{position:relative}.band .row+.row::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--hairline)}
 .band.nol .row+.row::before{display:none}.band.nol.f15 .mn,.band.nol .stk .mn{padding:16px 0}.band .btnw,.cards .btnw{padding:16px}.band .end{border-top:1px solid var(--hairline)}
 /* B: cards */
-.cards .card{margin-bottom:12px}.cards .hd{min-height:52px;padding:8px 12px 8px 16px}.cards .hd.open{border-bottom:1px solid var(--hairline)}.cards .row{padding:0 12px 0 16px}.cards .row+.row{border-top:1px solid var(--hairline)}.cards .ttl{padding:2px 4px 12px}.cards .btnw{padding:0}
+.cards .card{margin-bottom:12px}.cards .hd{min-height:52px;padding:8px 12px 8px 16px}.cards .hd.open{border-bottom:1px solid var(--hairline)}.cards .row{padding:0 12px 0 16px}.cards .row+.row{border-top:1px solid var(--hairline)}.cards .ttl{padding:2px 4px 12px}.cards .btnw{padding:0}.cards .card:last-child{margin-bottom:0}.cards .sect{margin:2px 0 2px}.cards .note{color:var(--muted);font-size:calc(13px*var(--f));margin:0 0 12px}.cards .in2{padding:12px 16px}.cards .gap{height:12px}.lk{color:var(--accent);font-weight:600}.hp{color:var(--muted);font-size:13px;padding:6px 4px 12px}.tile{width:40px;height:40px;border:1px solid var(--hairline);border-radius:8px;background:var(--ground);flex:none}.nav{display:flex;align-items:center;min-height:48px;padding:0 12px 0 16px;font-weight:500}.nav+.nav{border-top:1px solid var(--hairline)}.nav span{flex:1}.nav svg{color:var(--muted)}.foc{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
 /* C: tree */
 .tree .in{padding:0 16px}.tree .hd{gap:8px;min-height:48px;border-top:1px solid var(--hairline)}.f15.tree .hd{padding:8px 0}.tree .row{margin-left:26px}.tree .row+.row{border-top:1px solid var(--hairline)}.tree .btnw{padding:12px 0 16px;border-top:1px solid var(--hairline)}
 /* D: quiet */
@@ -54,8 +54,9 @@ table{border-collapse:collapse;font-size:13px;max-width:1180px;margin-top:14px;b
 <div id="tbl"></div>
 <h2>2. The options, dark</h2><div class="g short" id="optsd"></div>
 <h2>3. The options, 150% font</h2><div class="g short" id="optsf"></div>
-<h2>4. Recommended (A2): every state</h2><p class="intro">Header = full-width band in the page's ground color, lines at its edges, ink chevron. Rows = the card color, no lines between them, each at its natural height; 12dp of padding above and below, 16dp when the row stacks. A bank that is syncing or needs re-auth changes nothing here: that shows in the banks card above, as today.</p><div class="g short" id="st"></div>
-<h2>5. Recommended (A2): web and iOS</h2><p class="intro">Web keeps its section title above the card. iOS gets the same Space Grotesk header it is missing today.</p><div class="g short" id="pf"></div>
+<h2>4. Chosen (B): on the screen</h2><p class="intro">24dp of ground above the title and below Manage; 12dp inside the section. The banks card and Settings are simplified.</p><div class="g short" id="cx"></div>
+<h2>5. Chosen (B): every state</h2><p class="intro">Header = the top row of its card. A full-width line above every account. Closed = a card with only its header. A bank that is syncing or needs re-auth changes nothing here: that shows in the banks card, as today.</p><div class="g short" id="st"></div>
+<h2>6. Chosen (B): web and iOS</h2><p class="intro">Web keeps its section title and puts the "active" line under it; Manage follows the last card. iOS gets the Space Grotesk header it is missing today.</p><div class="g short" id="pf"></div>
 <script>
 var P={dn:"m6 9 6 6 6-6",up:"m18 15-6-6-6 6",rt:"m9 18 6-6-6-6"};
 function ic(k,s){return '<svg aria-hidden="true" width="'+(s||18)+'" height="'+(s||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(k=="pig"?'<path d="M11 6h4l3-2v4l2 2h1v4h-2l-2 2v3h-3v-2h-4v2H7v-4a6 6 0 0 1 4-9z"/><path d="M4 11a2 2 0 0 1-2-2"/>':k=="eye"?'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>':k=="gear"?'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>':'<path d="'+P[k]+'"/>')+'</svg>'}
@@ -71,38 +72,40 @@ function hd(g,o){var ch=ic(g.o?"up":"dn"),lead=o.lead,big=o.f15,right=o.total?'<
  if(lead)ch=ic(g.o?"dn":"rt");
  return '<div class="hd'+(g.o?' open':'')+'">'+(lead?ch:'')+'<span class="tx"><span class="n">'+g.t+'</span>'+(big||o.total?'<br>':'')+(big?right+(o.total?'<br><span class="cap">'+g.c+'</span>':''):o.total?'<span class="cap">'+g.c+'</span>':'')+'</span>'+(big?'':right)+(lead?'':ch)+'</div>'}
 function draw(o){var G=o.data||data(),k=o.k,ttl='<div class="ttl"><b>Accounts in QualitySpend</b><span>'+(o.sum||"5 of 5 accounts active")+'</span></div>';
- if(o.web)ttl='<div class="ttl" style="padding-bottom:12px"><span style="margin:0">'+(o.sum||"5 of 5 accounts active")+'</span></div>';
+ if(o.web)ttl='<p class="note">'+(o.sum||"5 of 5 accounts active")+'</p>';
  var btn=o.member?'':'<div class="btnw"><div class="btn">'+(o.ios?ic("gear")+"Manage Plaid accounts, 5 of 5 active":"Manage Plaid accounts")+'</div></div>',h;
- if(k=="cards")h=ttl+G.map(function(g){return '<div class="card">'+hd(g,o)+(g.o?g.r.map(function(r){return row(r,o)}).join(""):"")+'</div>'}).join("")+btn;
+ if(k=="cards")h=ttl+(o.flat?'<div class="card">'+o.flat.map(function(r){return row(r,o)}).join("")+'</div>':"")+(o.flat?[]:G).map(function(g){return '<div class="card">'+hd(g,o)+(g.o?g.r.map(function(r){return row(r,o)}).join(""):"")+'</div>'}).join("")+btn;
  else if(k=="today")h='<div class="card"><div class="in" style="padding-top:0"><div style="margin:0 -16px">'+ttl+'</div>'+G.map(function(g){return '<div class="hr"></div>'+hd(g,o)+(g.o?g.r.map(function(r){return row(r,o)}).join('<div class="hr"></div>'):"")}).join("")+'<div class="hr"></div>'+btn+'</div></div>';
  else if(k=="band")h='<div class="card">'+ttl+(o.flat?'<div class="end"></div>'+o.flat.map(function(r){return row(r,o)}).join(""):G.map(function(g){return hd(g,o)+(g.o?'<div>'+g.r.map(function(r){return row(r,o)}).join("")+'</div>':"")}).join(""))+(btn?'<div class="end">'+btn+'</div>':'')+'</div>';
  else h='<div class="card">'+ttl+'<div class="in">'+G.map(function(g){return hd(g,o)+(g.o?g.r.map(function(r){return row(r,o)}).join(""):"")}).join("")+btn+'</div></div>';
+ if(o.ctx)h='<div class="card" style="margin:0"><div class="nav" style="min-height:64px;gap:12px"><i class="tile"></i><span>2 banks connected<br><span class="cap" style="font-weight:400">Connected · synced 2 min ago</span></span>'+ic("dn")+'</div><div class="hr"></div><div class="in2"><div class="btn">Sync all banks</div></div></div><div style="height:22px"></div>'+h+'<div style="height:24px"></div><div class="btn lk">+ Link another account</div><div class="hp">Linked once for your whole account. Your other devices see it automatically.</div><div class="card" style="margin:0">'+["Notifications","Rules","Manage categories"].map(function(t){return '<div class="nav"><span>'+t+'</span>'+ic("rt")+'</div>'}).join("")+'</div>';
  return '<div class="ph '+k+(o.nol?' nol':'')+(o.dark?' dark':' light')+(o.f15?' f15':'')+(o.ios?' ios':'')+(k!='today'||o.web||o.ios||o.eye?'':' eq')+'">'+(o.web?'<div class="sect">Accounts in QualitySpend</div>':'')+h+'</div>'}
 function fig(id,l,w,o){var f=document.createElement("figure");f.className="fig"+(o.wide?" wide":"")+(o.rec?" rec":"");f.innerHTML='<p class="lab"><b>'+l+'</b><span>'+w+'</span></p>'+draw(o);document.getElementById(id).appendChild(f);
- var n=f.querySelector(".ph").offsetHeight-22;if(o.ht!==0)f.querySelector(".lab span").innerHTML+=' <i>Height '+n+'dp.</i>';f.dataset.h=n}
+ var n=0;if(o.foc){var F=f.querySelectorAll('.card');F[0].querySelector('.hd').classList.add('foc');F[1].querySelectorAll('.row')[1].classList.add('foc');F[2].querySelector('.hd').classList.add('foc')}n=f.querySelector(".ph").offsetHeight-22;if(o.ht!==0)f.querySelector(".lab span").innerHTML+=' <i>Height '+n+'dp.</i>';f.dataset.h=n}
 var O=[["Today","Header in Space Grotesk, space above. Same white, same left edge, and a chevron in the same column as the rows'.",{k:"today"}],
 ["A. Header band","Each header is a full-width band in the ground color. Lines between accounts start at the text.",{k:"band"}],
-["A2. Header band, no lines between rows","A, but accounts are separated by space only. Every line left belongs to a header.",{k:"band",nol:1,rec:1}],
-["B. A card per group","The title moves out of the card; each group is its own card and its header is the top row.",{k:"cards"}],
+["A2. Header band, no lines between rows","A, but accounts are separated by space only. Every line left belongs to a header. The review council's pick.",{k:"band",nol:1}],
+["B. A card per group","The title moves out of the card; each group is its own card and its header is the top row. Matt's choice.",{k:"cards",rec:1}],
 ["C. Leading chevron, indented rows","File-tree style: the chevron leads, the accounts sit 26dp in under the title.",{k:"tree",lead:1}],
 ["D. Quieter rows, group total","No lines between accounts, tighter rows, and the group's total in the header.",{k:"quiet",total:1,nat:1}],
 ["E. Band, leading chevron, total","A plus the chevron on the left and the total on the right.",{k:"band",lead:1,total:1}]];
 function ex(a,b){var r={};for(var i in a)r[i]=a[i];for(i in b)r[i]=b[i];return r}
 O.forEach(function(x){fig("opts",x[0],x[1],x[2]);fig("optsd",x[0],"",ex(x[2],{dark:1,ht:0}));fig("optsf",x[0],"",ex(x[2],{f15:1}))});
 function all(v){return data().map(function(g){g.o=v;return g})}
-var A={k:"band",nol:1,ht:0},S=function(l,w,o){fig("st",l,w,ex(A,o))};
-S("Mixed, light","The usual view.",{});S("Mixed, dark","Ground is darker than the card, so the band reads as a recess.",{dark:1});S("Mixed, 150%","The count goes under the title; the chevron stays on line 1.",{f15:1});
-S("All open","",{data:all(1)});S("All closed","One line between bands, never two.",{data:all(0)});S("All closed, dark","",{data:all(0),dark:1});
-S("One kind of account: flat list","No headers, no bands, so the lines between accounts stay.",{sum:"2 of 2 accounts active",nol:0,flat:[data()[0].r[1],{n:"Travel Visa ••7710",a:"$120.00",y:"Credit card",d:"$4,880.00 available of $5,000.00",b:3}]});
-S("Family member","No Manage button: the card ends on the last group, clipped to its corners. Only 529 rows open.",{member:1,noChev:1,data:(function(){var d=all(1);d[2].r[0].open=1;return d})()});
-S("Family member, last group closed","The band is the card's bottom edge.",{member:1,noChev:1});
+var CX={k:"cards",ctx:1,ht:0};fig("cx","In place, light","",CX);fig("cx","In place, dark","",ex(CX,{dark:1}));
+var A={k:"cards",ht:0},S=function(l,w,o){fig("st",l,w,ex(A,o))};
+S("Mixed, light","The usual view.",{});S("Mixed, dark","Cards are lighter than the ground, with the same hairline border.",{dark:1});S("Mixed, 150%","The count goes under the title; the chevron stays on line 1.",{f15:1});
+S("All open","",{data:all(1)});S("All closed","Each card is only its header, 52dp.",{data:all(0)});S("All closed, dark","",{data:all(0),dark:1});
+S("One kind of account: flat list","No headers: one card with every account.",{sum:"2 of 2 accounts active",flat:[data()[0].r[1],{n:"Travel Visa ••7710",a:"$120.00",y:"Credit card",d:"$4,880.00 available of $5,000.00",b:3}]});
+S("Family member","No Manage button: the section ends with the last card. Only 529 rows open.",{member:1,noChev:1,data:(function(){var d=all(1);d[2].r[0].open=1;return d})()});
+S("Family member, last group closed","The last card is only its header.",{member:1,noChev:1});
 var L=data();L[0].r=[{n:"Cash Rewards Visa Signature Business ••8072",a:"$12,412.38",y:"Credit card",d:"Over limit by $412.38",w:1,b:100}];L[0].c="1 account";L[1].r=[{n:"BCU Savings ••3301",a:"",y:"Savings",d:"Balance not reported yet"},{n:"Joint checking ••5120",a:"$1,204.11",y:"Checking · Not in Overview"}];L[2]={t:"Retirement",c:"12 accounts",o:0,r:[]};
 S("Long name, no balance, over limit","Row content is unchanged: names cut off on one line at 100%.",{data:L,sum:"15 of 16 accounts active"});
 S("Long names, 150%","Names wrap to two lines, as now.",{data:L,f15:1,sum:"15 of 16 accounts active"});
 var M=data();M.forEach(function(g){g.r.forEach(function(r){r.a="$••••";if(r.d)r.d=r.d.replace(/\$[\d,.]+/g,"$••••");if(r.s)r.s="$•••• set aside"})});
-S("Hide balances on","Bands hold no money, so nothing in them needs hiding.",{data:M,eye:1});
-var W={k:"band",nol:1,web:1,ht:0};fig("pf","Web, phone width, light","358px card.",W);fig("pf","Web, phone width, dark","",ex(W,{dark:1}));fig("pf","Web, phone width, 150%","",ex(W,{f15:1}));fig("pf","Web, desktop","588px column beside Settings.",ex(W,{wide:1}));
-fig("pf","iOS, light","",{k:"band",nol:1,ios:1,ht:0});fig("pf","iOS, dark","",{k:"band",nol:1,ios:1,dark:1,ht:0});
+S("Hide balances on","Headers hold no money, so nothing in them needs hiding.",{data:M,eye:1});
+var W={k:"cards",web:1,ht:0};fig("pf","Web, phone width, light","358px cards.",W);fig("pf","Web, phone width, dark","",ex(W,{dark:1}));fig("pf","Web, phone width, 150%","",ex(W,{f15:1}));fig("pf","Web, desktop","588px column beside Settings.",ex(W,{wide:1}));
+fig("pf","Web, keyboard focus","The ring sits 2px inside, rounded like the card, so no corner cuts it. One is focused at a time; three are drawn here.",ex(W,{foc:1}));fig("pf","iOS, light","",{k:"cards",ios:1,ht:0});fig("pf","iOS, dark","",{k:"cards",ios:1,dark:1,ht:0});
 var h=[].map.call(document.querySelectorAll("#opts .fig"),function(f){return +f.dataset.h}),hf=[].map.call(document.querySelectorAll("#optsf .fig"),function(f){return +f.dataset.h});
 var T=[["","Weak: only the font differs","Header and row chevrons look alike, in one column","Baseline","None"],["A","Strong: the only full-width bars","Less, but row lines still compete with the band's","Count stacks, chevron on line 1","Small: header component plus the card's padding"],["A2","Strongest without a total: every line belongs to a header","Least of the band options","Good with 16dp row padding; rows are the hardest to tell apart here","Small: A minus the lines"],["B","Strong: always the top of a card","More borders and gaps; the card title floats","Fine","Medium: new screen structure on 3 platforms"],["C","Medium: chevron leads, still white on white","Calm, but 26dp less room: the set-aside line is cut off","Worst: least width for wrapping names","Medium: every row's width changes"],["D","Weak: header unchanged, and a bold amount makes it more like a row","Least","Fine; title, count and total make 3 lines","Medium: a new shared total that Hide balances must mask"],["E","Strong: band, chevron and amount","A bold total competes with account balances","3-line header","Large: A plus the total, and differs from other expanding rows"]];
 document.getElementById("tbl").innerHTML='<table><tr><th>Option</th><th>Find the header</th><th>Clutter</th><th>Height, 100% / 150%</th><th>150% font</th><th>Effort</th></tr>'+T.map(function(t,i){return '<tr><td><b>'+O[i][0]+'</b></td><td>'+t[1]+'</td><td>'+t[2]+'</td><td>'+h[i]+' / '+hf[i]+'dp</td><td>'+t[3]+'</td><td>'+t[4]+'</td></tr>'}).join("")+'</table>';

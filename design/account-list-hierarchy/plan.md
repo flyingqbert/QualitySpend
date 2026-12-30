@@ -1,11 +1,11 @@
-# Account list hierarchy: design plan (rev 2)
+# Account list hierarchy: design plan (rev 3)
 
-Status: plan, not built. Rev 2, passed the design council (SE 9, UX 9.5, Arch 9). Mockups: `design/account-list-hierarchy/mockups.html` (1px = 1dp).
+Status: Matt chose option B (Dec 30, 2026). Rev 3, passed the design council (SE 9, UX 9.5, Arch 9). Not built yet. Mockups: `design/account-list-hierarchy/mockups.html` (1px = 1dp).
 Scope: Accounts › "Accounts in QualitySpend" on Android, iOS and web. Replaces the header styling in
 `design/account-group-headers/plan.md`, which shipped on Android and web and proved too subtle.
 
-Rev 2: natural row heights and no lines between grouped rows are now part of the pick (**A2**); iOS clipping, web focus
-rings and the docs to update are specified.
+**Decided by Matt (not reopened): option B, a card per group.** Also decided: no group total, the type line stays. The
+review council had picked A2 (rev 2, commit 349fe1f5); rev 3 specifies B in its place.
 
 Unchanged: the groups (all five in `AccountGroup`: Cards and loans, Checking and savings, 529 plans, Retirement,
 Other), their order, titles and counts, what each row says, what a tap does, which groups each device keeps closed.
@@ -32,194 +32,266 @@ Android's equal-height rows; every option uses natural row heights.
 |---|---|---|---|---|---|---|
 | Today | Weak | Header and row chevrons look alike | 660 / 1139 | Fine | Weak | None |
 | A. Header band, lines between rows | Strong: the only full-width bars | Less, but row lines still compete with the band's | 612 / 1015 | Fine | Strong | Small |
-| **A2. Header band, no lines between rows** | Strongest without a total: every line belongs to a header | Least of the band options | 612 / 1047 | Good with 16dp row padding, but rows are hardest to tell apart here | Strong | Small |
-| B. A card per group | Strong: always the top of a card | More borders and gaps; the card title floats | 619 / 1007 | Fine | Strong | Medium: new screen structure on 3 platforms |
+| A2. Header band, no lines between rows | Strongest without a total: every line belongs to a header | Least of the band options | 612 / 1047 | Good with 16dp row padding, but rows are hardest to tell apart here | Strong | Small |
+| **B. A card per group (chosen)** | Strong: always the top of a card | More borders and gaps; the card title floats | 619 / 1007 | Fine | Strong | Medium: new screen structure on 3 platforms |
 | C. Leading chevron, indented rows | Medium: still white on white | Calm, but 26dp less room cuts off "set aside" | 610 / 1039 | Worst: names wrap sooner | Medium | Medium |
 | D. Quieter rows, group total | Weak: a bold amount makes the header more like a row | Least | 617 / 1080 | 3-line header | Weak | Medium: new shared total |
 | E. Band, leading chevron, total | Strong | Bold totals compete with balances | 647 / 1110 | 3-line header | Strong | Large |
 
-## 3. Recommendation: A2, the header band with no lines between rows
+## 3. The design
 
-- It separates headers from rows with a surface, not only type. That is what the last round lacked.
-- Rows lose no width, and the card is 48dp shorter than today in the sample.
-- One component per platform, and the chevron stays on the right like every other expanding row.
-
-**Why no lines between rows.** With them (A), a card with four accounts has lines of two lengths, and the eye has to
-sort them. Without them, a line always means "a group starts or ends here". Accounts still read as separate: 24dp
-between rows against 6dp inside one, each starting with a medium-weight name and a bold amount, each with its own
-chevron. The cost is real at 150%, where a row is up to six lines tall, so stacked rows get 16dp of padding (32dp
-between accounts). That makes A2 32dp taller than A at 150%, still 92dp shorter than today.
-
-The flat list has no headers to compete with, so it keeps its lines, like other list cards.
-
-`ground` on `surface` is a quiet fill (1.08:1 light, 1.10:1 dark), so the band's edge lines are part of the design, not
-optional. Text contrast on the band is well above 4.5:1 (§6).
-
-## 4. Spec
+The section is no longer one card. It is a title on the ground, one card per group, then the Manage button.
 
 ```
-┌ Accounts in QualitySpend ────────────┐  title block: 16 sides, 16 top, 12 bottom
-│ 5 of 5 accounts active               │
-├──────────────────────────────────────┤  full-width hairline
-│▒Cards and loans▒▒▒▒▒▒▒▒▒▒2 accounts ⌃▒│  band: ground, 48 min
-├──────────────────────────────────────┤  full-width hairline (open groups only)
-│ Auto loan ••2210         $8,940.00  >│
-│ Auto loan                            │
-│                                      │  12 + 12 of row padding, no line
-│ BCU Visa Signature ••4417  $412.38  >│
-├──────────────────────────────────────┤
-│▒529 plans▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒1 account ⌄▒│  closed: the next full-width line closes it
-├──────────────────────────────────────┤
-│ [ Manage Plaid accounts ]            │  16 on every side
-└──────────────────────────────────────┘
+ [ banks card ]
+                                            24
+  Accounts in QualitySpend                  title block on the ground, 4 in from the cards' edges
+  5 of 5 accounts active
+                                            12
+┌ Cards and loans          2 accounts ⌃ ┐   header = the card's top row, 52 min
+├───────────────────────────────────────┤   full-width hairline above every account
+│ Auto loan ••2210          $8,940.00  >│
+│ Auto loan                             │
+├───────────────────────────────────────┤
+│ BCU Visa Signature ••4417   $412.38  >│
+└───────────────────────────────────────┘
+                                            12
+┌ 529 plans                 1 account ⌄ ┐   closed: a card with only its header
+└───────────────────────────────────────┘
+                                            12
+[ Manage Plaid accounts                 ]
+                                            24
+[ + Link another account                ]
 ```
 
-### 4.1 Header band
+### 3.1 Values (all platforms)
 
 | Part | Value |
 |---|---|
-| Fill | `ground`, edge to edge, square corners; the card clips it (Android already does; iOS §4.5, web §4.6) |
-| Title | `groupTitle` (Space Grotesk 600, 15), `ink`, wraps; unchanged on Android and web |
-| Count | `caption`, `muted` |
-| Chevron | 18, **`ink`** (was `muted`), down when closed, up when open; row chevrons stay `muted` |
-| Padding | start 16, end 12, top and bottom 8; no extra space above |
-| Min height | 48 (was 52), content centered |
-| Pressed | Android ripple, iOS `QsPressStyle`; web hover: `ink` at 8% over `ground` |
+| Title | Android and iOS: `cardTitle` (Space Grotesk 600, 17), `ink`. Web: its muted section title, unchanged |
+| "Active" line | Android `label` in `ink`, iOS `caption` in `muted`, both as today. Web: `caption` in `muted`, so it doesn't outrank the muted title above it |
+| Group card | The existing list card: `surface`, 1px hairline border, radius 12, no padding |
+| Header | 52 min height, padding start 16, end 12, top and bottom 8, content centered |
+| Header text | Title `groupTitle` (Space Grotesk 600, 15) `ink`, wraps; count `caption` `muted` |
+| Header chevron | 18, `muted`, down closed, up open. Not `ink`: the header's place at the top of a card now does that work |
+| Rows | Natural height: 12 above and below. Start 16; end 12 with a chevron or Eye, 16 without. Padding is inside the tap area |
+| Gaps | 12 inside the section, 24 above the title and below the section's last item |
 
-### 4.2 Lines
+**Row padding stays 12 at 150% too.** Rev 2 raised it to 16 for stacked rows because A2 had no lines. B has them.
 
-The header component draws a full-width hairline above itself always, and one below itself **only while open**. The
-card draws one full-width line before the Manage button. Grouped rows have no lines. The flat list draws a full-width
-line under the summary and lines between rows, inset 16 at the start. Nothing else draws a line, so there is never a
-double.
+### 3.2 Lines
 
-### 4.3 Rows
+One rule: **a full-width hairline above every account that isn't the first thing in its card.** So there is one under an
+open header, one between accounts, none under a closed header, and none at a card's bottom edge. The header component
+never draws a line; the card's contents do.
 
-- Content and text styles don't change.
-- Padding is now inside the tap area, so the ripple reaches the card's edges: start 16, end 12 with a chevron or Eye,
-  end 16 without either. Header and row chevrons line up.
-- **Natural height:** 12 above and below the content. 16 when the row is stacked (large text on every platform, and
-  Hide balances where it stacks the row). No padding to match other rows.
+### 3.3 Standing apart from the neighbors
 
-### 4.4 Android
+The title floats, so spacing has to say which cards belong to it. Gaps inside the section are 12; the gaps to the
+banks card above and to whatever follows are 24, the same extra space the Delete account card already uses.
 
-- `Rows.kt`, `ExpandableNavigationRow`, `groupHeading = true`: add the fill (before `clickable`), the two hairlines,
-  `ink` chevron, 48dp minimum and 8dp vertical padding. Delete the 16dp top padding and `titleWraps`, which 8dp all
-  around makes unnecessary. No new parameter; its only callers are this card and the catalog.
-- `AccountBalanceRow.kt`, `AccountsInQualitySpendCard`: `QsCard` becomes `QsListCard`; title block and button get the
-  paddings above. Drop the `contentPadding` override (the default is already 16 / 12). No
-  divider between grouped rows; the flat list uses `QsDivider(startIndent = 16.dp)`.
-- `AccountBalanceRow`: new `contentPadding: PaddingValues = PaddingValues(0.dp)`, applied after `clickable`.
-  Delete the invisible height stand-in and its KDoc ("Every row is the same height…"); vertical padding is
-  `if (stacked) 16.dp else 12.dp`. A masked and a peeked row show the same lines, so a peek still doesn't move the list.
-- Update the `groupHeading` KDoc and `CatalogGroupHeadings` (no dividers between its rows).
+- Owner, Android and iOS: Manage, 24, "Link another account" with its note, 12, Settings (as today).
+- Family member, Android and iOS: last group card, 12, the "Matt manages…" note, 24, Settings.
+- Web: sections are already 24 apart, each with its own title.
 
-### 4.5 iOS
+### 3.4 Opening and closing
 
-iOS never got the last round: its header is still Inter 14 (`labelStrong`), with the count at body size and the
-chevron 8pt right of the rows' chevrons. This plan fixes that too.
+Instant on every platform, as today and as the banks card and Signed-in devices do. No animation, so nothing is needed
+for reduced motion, and a balance alert's scroll never aims at a card that is still growing. The header stays where it
+was tapped; everything below it moves.
 
-- `Rows.swift`, `ExpandableRow`, `groupHeading: true`: title `QsType.groupTitle` (exists), count `QsType.caption`,
-  chevron `ink`, `.background(QsColors.ground)`, trailing padding `QsSpacing.m`, 48pt minimum, the two hairlines.
-- When `typeSize.isAccessibilitySize`, the count goes under the title and the chevron stays on the first line.
-- `AccountsInAppCard` is already a `QsListCard`: remove its `QsDivider()` above each header and between grouped rows;
-  keep the one before Manage, and the flat list's. Title block bottom padding `QsSpacing.m`.
-- **Clipping:** `QsCard` / `QsListCard` only paint a rounded background and border, so a band at the bottom would square
-  off the corners. Add `.clipShape(RoundedRectangle(cornerRadius: QsRadius.card))` to the `QsListCard { … }` inside
-  `AccountsInAppCard`, not to the shared card. The card's `strokeBorder` overlay is drawn inside that shape and above
-  the content, so the full 1pt border stays visible over the bands.
-- `AccountBalanceRow`: vertical padding `QsSpacing.l` when `stack`, else `QsSpacing.m`. Its sides are already right.
+## 4. Build spec
 
-### 4.6 Web (desktop and phone, same layout)
+### 4.1 Android
 
-- `NavigationRow.module.css`, `.groupHeading`: `background: var(--ground)`, `min-height: var(--row-min-h)`,
-  `padding-block: var(--s-2)`, `border-block-start: 1px solid var(--hairline)`; the same line at the end for
-  `[aria-expanded="true"]`; `.chevron` in `--ink`. Delete `.padEnd`, `useTitleWraps` and `--group-row-min-h`.
-- `.groupHeading:hover { background: color-mix(in srgb, var(--ink) 8%, var(--ground)); }`. The shared row hover
-  replaces the fill with almost the same gray, so without this rule hover would be invisible.
-- **Focus rings:** the card now clips, which would cut off the global 2px-offset ring on full-width buttons. Set
-  `.groupHeading:focus-visible, .balanceRow:focus-visible { outline-offset: -2px; border-radius: 0; }` (each in its own
-  module). State it on the band too, instead of relying on `.row:focus-visible`, whose radius would round the fill.
-  The Eye's ring is inside the row and isn't affected.
-- `Banks.tsx`: `<Card padding="none">`; delete `.groupHeader`. `AccountsScreen.module.css`: `.inApp { overflow: hidden }`
-  (corners), `.summary` padding 16 / 16 / 12, `.balanceRow` padding 12 block (16 at large text), 16 start, 12 end (16 on a `.staticRow`
-  without an Eye), Manage button in a 16px padded block with the closing line. Remove the borders on `.groups` and
-  `.group` and between `.groupList` items; the flat `.balanceList` keeps its lines, inset 16px at the start. `.rowEye` moves in by 12px with the new end padding.
-- The section title stays above the card.
+- **`AccountBalanceRow.kt`:** `AccountsInQualitySpendCard` becomes `AccountsInQualitySpendSection` (it isn't a card
+  now; same parameters). It is a `Column(modifier, spacedBy(12.dp))`:
+  1. title block: today's merged `Column` with `heading()` on the title, plus `padding(horizontal = 4.dp)`;
+  2. per group, inside `key(g.key)`: `QsListCard { ExpandableNavigationRow(…, groupHeading = true) { g.rows.forEach { QsDivider(); row(it) } } }`;
+  3. or, with no groups and at least one account, the existing `QsListCard(items) { row(it) }`, which already draws the
+     lines between rows;
+  4. `QsSecondaryButton` for Manage, full width, when `onManage` isn't null.
+- **`AccountBalanceRow`** picks its own padding, applied after `clickable`; no new parameter:
+  `padding(start = 16.dp, end = if (onClick != null || item.peekable) 12.dp else 16.dp)`, 12dp vertical as now. Delete
+  the invisible height stand-in, the outer `Box` it needs, and the "Every row is the same height" KDoc.
+- **`Rows.kt`, `ExpandableNavigationRow`:** `groupHeading` stays. Its 16dp top padding becomes 8dp top and bottom; delete
+  `titleWraps`, which only made up for the missing bottom padding. 52dp minimum, `groupTitle`, `heading()` and the
+  count under the title at 1.5× are unchanged. Drop the caller's `contentPadding` override: the default is 16 / 12.
+- **`AccountsScreen.kt`:** the screen is a `Column` with `verticalScroll`, not a `LazyColumn`, so the group cards are
+  plain children of the section, not list items. Keep it that way. Pass the section `Modifier.padding(top = 12.dp)`,
+  and give 12dp more on top of `LinkAnotherAccount`, or of `SettingsCard` for a member with banks. A new
+  `modifier` parameter on `LinkAnotherAccount` / `SettingsCard` is enough.
+- **Balance alert:** works unchanged. The view model opens the group, and with no lazy list the row is composed, so its
+  `BringIntoViewRequester` and TalkBack focus find it inside the card.
+- **Catalog:** `CatalogGroupHeadings` puts three headings in one `QsListCard`. Make it three cards, 12dp apart, with
+  `QsDivider()` above each row and none between headings.
 
-### 4.7 Shared
+### 4.2 iOS
+
+iOS never got the last round: its header is Inter 14 (`labelStrong`), its count is body size, and its chevron sits 8pt
+right of the rows' chevrons. This fixes that too.
+
+- **`AccountsScreen.swift`:** `AccountsInAppCard` becomes `AccountsInAppSection`, a
+  `VStack(alignment: .leading, spacing: QsSpacing.m)`: the title block with `.padding(.horizontal, QsSpacing.xs)`, one
+  `QsListCard` per group (or one for the flat list, only if it has rows), then the Manage button without its padding.
+  The button keeps its gear and its "…, 5 of 5 active" label.
+- `rows(_:)` takes whether a header sits above it. With a header, `QsDivider()` before every row; without, before every
+  row but the first. The divider loses its 16pt inset.
+- **`Rows.swift`, `ExpandableRow`, `groupHeading: true`:** `QsType.groupTitle`, count in `QsType.caption`, trailing
+  padding `QsSpacing.m`, 52pt minimum. At `typeSize.isAccessibilitySize` the count goes under the title and the chevron
+  stays on the first line. Fix the doc comment. The other callers (Retirement, Upcoming, devices) don't pass it.
+- `AccountBalanceRow` already has the right padding and natural height.
+- **Spacing:** `.padding(.top, QsSpacing.m)` on the section, and on `linkAnother`, or on `SettingsCard` for a member with
+  banks: the Delete account card's pattern.
+- **Clipping: none needed.** `QsListCard` doesn't clip, but nothing here paints to its corners: the header has no fill
+  and `QsPressStyle` only fades. The border is drawn above the content, so it stays whole.
+- **Balance alert:** the screen is a `VStack`, not lazy. Rows keep their `accountRowId` and the focus binding, so
+  `scrollTo` and VoiceOver focus still work. Pass both into every card.
+- **Catalog:** `CatalogScreen.swift` has no `ExpandableRow`, so there is nothing to change.
+
+### 4.3 Web
+
+- **Where things go:** `Section title="Accounts in QualitySpend"` keeps its `h2`. The "active" line sits right under it,
+  on the ground, above the first card. Manage follows the last card, full width of the column, on the ground. Desktop is
+  the same inside the left column (588px); the Banks and Settings titles at the top still line up, since this is the
+  left column's second section.
+- **`Section.tsx`:** new optional `description?: string`, drawn under the `h2` in one header block (`h2` with no bottom
+  margin, then `<p className={styles.caption}>`, 2px apart, 4px below the block). Without it, the markup and spacing are
+  exactly as now, so no other section moves.
+- **`Banks.tsx`:** the `Card` goes. Inside the section, `<div className={styles.groups}>` (flex column, `gap: var(--s-3)`)
+  holds, per group, `<ListCard><NavigationRow heading={3} … /><ul hidden={!open}>…</ul></ListCard>`; or, flat,
+  `<ListCard as="ul">` with the rows; then the Manage `Button`, inside `.groups` too so it sits 12px below the last card. Keep the `id`, `aria-controls` and `aria-label`s.
+- **Lines come from `ListCard`:** `.list > * + *` already draws the one under an open header (a hidden `ul` draws
+  nothing). Lines between rows come from `.balanceList > li + li { border-top: … }`, for grouped **and** flat lists: a
+  member's row is `li.balanceRow`, whose `border: 0` has the same specificity as `.list > * + *`, so CSS order could
+  erase the line (`Goals.module.css` line 14 records this trap).
+- **`AccountsScreen.module.css`:** delete `.inApp`, `.summary`, `.group`, `.groupHeader`, `.groupList` and their rules.
+  `.balanceList` becomes `list-style: none; margin: 0; padding: 0` with no borders of its own. That removes the leftover
+  12px bottom margins, which the flex gap replaces.
+- **`.balanceRow`:** `padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4)`; end `var(--s-4)` on a `.staticRow` without
+  an Eye. `.rowEye` moves in by the same 12px: `calc(18px + var(--s-2) + var(--s-3))`, and `var(--s-3)` in a `.staticRow`.
+- **`NavigationRow.module.css`, `.groupHeading`:** `padding-block: var(--s-2)`. Delete `.padEnd` and `useTitleWraps`.
+  `--group-row-min-h` stays 3.25rem; fix the token comment ("16 of it above the title").
+- **Focus rings:** `ListCard` clips, which would cut off the global ring (2px outside). Header: `NavigationRow` already
+  insets it and rounds it to the card. Add the same to `.balanceRow:focus-visible`:
+  `outline-offset: -2px; border-radius: var(--r-card)`. Rounded, not square: square corners would be clipped on a card's
+  last row.
+- Header hover is `NavigationRow`'s own 4% ink; the card clips it to its corners.
+- **Catalog** (`page.catalog.tsx`): each group in its own `ListCard`. Drop only the outer `div`; keep the element with
+  `id="catalog-group-cards"` around the rows (`aria-controls` points to it) and draw the row lines inside it.
+
+### 4.4 Shared
 
 No change. No new data, fields or endpoints.
 
-### 4.8 Docs (the builder updates these with the code)
+### 4.5 Edges and corners
 
-- `android/ARCHITECTURE.md` (the `groupHeading` rule, about lines 166-172) and `web/PLAN.md` (`NavigationRow heading={3}`,
-  about lines 153-158): replace the 52dp height, the space above and the "hairline between rows, never under a header"
-  rule with this one. A group heading is a full-width band. It needs a **card with no padding that clips its content**
-  (Android `QsListCard`; iOS `QsListCard` plus `clipShape`; web `Card padding="none"` plus `overflow: hidden`). Rows
-  bring their own 16 side padding. The heading draws its own hairlines; account rows under it have none, and any list
-  that does want row dividers must inset them 16.
-- `web/PLAN.md`: drop `--group-row-min-h`, and note the inset focus ring for full-width buttons in a clipping card.
-- `design/account-group-headers/plan.md` is marked superseded (done with this revision).
+| Row | Android ripple | Web hover and focus | iOS press |
+|---|---|---|---|
+| Header, open (first in the card) | Clipped to the top corners by `QsCard` | Clipped fill; rounded inset ring | Fades |
+| Header, closed (only row) | Clipped to all four corners | Same | Fades |
+| Account in the middle | Edge to edge | Title underlines; rounded inset ring | Fades |
+| Last account | Clipped to the bottom corners | Rounded inset ring, whole | Fades |
 
 ## 5. States
 
 | State | What shows |
 |---|---|
-| All open, mixed | As above |
-| All closed | Bands stacked with one line between each, then the closing line and Manage |
-| One kind of account (`accountGroups == null`) | Flat list, no bands: full-width line under the summary, inset lines between rows, full-width line before Manage |
-| Family member (no Manage) | No closing line. The card ends on the last row, or on the last band clipped to its corners. Rows they can't open have no chevron |
+| All open, mixed | As in §3 |
+| All closed | One 52dp card per group, 12 apart |
+| One kind of account (`accountGroups == null`) | Title block, one card with every account and no header, Manage |
+| Family member | No Manage; the owner note follows the last card. Rows they can't open have no chevron and no press |
+| No account to list | No empty card: title block and Manage only. The server keeps at least one account on, so this is a guard |
 | Bank needs re-auth | No change here: the warning stays in the banks card. Rows keep their last balance |
 | Syncing | No change here; balances update in place |
-| Loading, error, no banks | Unchanged: the card isn't shown |
-| No balance, over limit, below $0 free to spend | Row content unchanged; warning keeps its icon or words |
+| Loading, error, no banks | Unchanged: the whole section, title included, isn't shown |
+| No balance, over limit, below $0 free to spend | Row content unchanged; a warning keeps its icon or words |
 | Long account name | One line with "…" at 100%, two lines at 150%, as today |
-| Long group title | Wraps; 8dp padding keeps it off the lines |
-| Hide balances | Bands hold no money, so nothing to mask; the Eye stays in the row; stacked rows get 16dp padding |
-| Balance alert opens an account | Its group opens and the row scrolls into view, as today |
-| 150% font | Count under the title, chevron on line 1; band about 73dp tall; rows get 16dp above and below |
+| Long group title | Wraps inside the header's 8dp padding |
+| Hide balances | Headers hold no money, so nothing to mask. The Eye stays before the chevron. Android and iOS stack these rows at every text size; web stacks only at large text |
+| Peeking a balance | At 100% the row keeps its height. At 150% a real amount can wrap where "$••••" didn't, so the row may grow a line. Accepted: it can today too |
+| Balance alert opens an account | Its group opens, then its row scrolls into view and takes screen reader focus |
+| 150% font | Count under the title, chevron on line 1; header about 73dp |
 | Offline | Opening and closing is local; nothing to roll back |
 
 ## 6. Copy, color and accessibility
 
 - **Copy:** no new or changed strings.
-- **Colors:** `ground`, `surface`, `ink`, `muted`, `hairline` only. On the band: `ink` 16.4:1 light, 15.8:1 dark;
-  `muted` 6.7:1 and 7.7:1; `muted` on web hover 5.7:1 and 6.4:1.
-- **Not color alone:** a header also differs by its lines, typeface, count and up/down chevron; open or closed is the
-  chevron, the rows, and the spoken state.
-- **Semantics unchanged:** one stop, heading and button, "Cards and loans, 2 accounts, Expanded", action "Collapse". On
-  web, `h3 > button[aria-expanded][aria-controls]`. Hairlines and fill are silent.
-- **Targets:** header 48dp, full card width; rows taller than 48dp.
-- **Web focus:** the 2px `accent` ring is drawn inside bands and rows, whole on all four sides, 5:1 or better on both fills.
+- **Colors:** `ground`, `surface`, `ink`, `muted`, `hairline`. Text now on the ground: `ink` 16.4:1 light, 15.8:1 dark;
+  `muted` 6.7:1 and 7.7:1.
+- **Not color alone:** a header is the top of a card, in its own typeface, with a count and an up/down chevron. Open or
+  closed is the chevron, the rows and the spoken state.
+- **Semantics:** the section title is a heading, then each group is a heading and a button: "Cards and loans, 2 accounts,
+  Expanded", action "Collapse". Web keeps region › `h2` › `h3 > button[aria-expanded][aria-controls]`, and the "active"
+  line reads right after the `h2`. Order: title, groups, Manage.
+- **Targets:** header 52dp, full card width; account rows are taller.
+- **Web focus ring:** `accent`, 6.8:1 light and 7.6:1 dark on `surface`.
 
-## 7. Tests and snapshots
+## 7. Docs (updated in the same commit as each platform's code)
 
-**Android** (Paparazzi; light, dark, font150 unless noted)
-- Re-record: `accounts_groups`, `accounts_balances`, `accounts_set_aside`, `accounts_set_aside_over`,
-  `accounts_set_aside_not_in_overview` and `accounts_single_group` (light, font150), `accounts`, `accounts_whole`,
-  `ds_expandable_group_heading`, and any other `AccountsSnapshotTest` screen that shows the card.
-- New: `accounts_groups_collapsed` (all closed), `accounts_groups_member` (no Manage, last group closed; light, dark).
-- Keep `AccountBalanceRowPeekTest` green, and add: a row is the same height masked and peeked at 100% font.
+- **Android:** `android/ARCHITECTURE.md`, the `groupHeading` rule (about lines 166-172). New rule: a group heading is the
+  **top row of its own `QsListCard`**, 52dp with 8dp above and below; the caller draws a full-width hairline above every
+  row under it; related group cards sit 12dp apart under a title on the ground. Also the KDocs in `Rows.kt` and the
+  catalog.
+- **Web:** `web/PLAN.md` (about lines 153-158), the same rule with `ListCard` drawing the lines, plus the inset, rounded
+  focus ring for full-width buttons in a `ListCard`. Also the comments in `NavigationRow` and `tokens.css`, and
+  `Section`'s `description`.
+- **iOS:** `ios/README.md` if it describes the card; the `groupHeading` comment in `Rows.swift`.
+- `design/account-group-headers/plan.md` is already marked superseded; repoint the references to it in
+  `android/ARCHITECTURE.md` (line 166) and `web/PLAN.md` to this plan.
 
-**iOS**
-- Re-record: `accounts`, `accounts_banks_open`, `accounts_bank_checked`, `accounts_one_bank`, `accounts_hidden`.
-- New: `accounts_groups` with one group closed (light, dark, ax1).
-- New: `accounts_groups_member`, a family member with the last group closed (light, dark). Check the two bottom corners:
-  rounded, border unbroken.
+## 8. Tests and snapshots
 
-**Web**
-- Re-record: `accounts-{phone,desktop}-{light,dark,font150}`, `accounts-member-*`, the catalog page, and any others
-  that show the card.
-- New: a phone and desktop shot with one group closed.
-- New: keyboard focus on a band and on an account row (light, dark): the ring shows on all four sides.
-  Existing axe, overflow, `h3` and `controls.test.tsx` checks stay.
+### Android (Paparazzi)
 
-Review check: at arm's length on a real phone in light theme, every header should be findable without reading.
+Re-record, then let `verifyPaparazziDebug` name anything missed:
 
-## 8. Open questions for Matt
+| Class | Snapshots |
+|---|---|
+| `AccountsSnapshotTest` | `accounts`, `accounts_balances`, `accounts_groups`, `accounts_single_group`, `accounts_set_aside`, `accounts_set_aside_over`, `accounts_set_aside_not_in_overview`, `accounts_whole`, `accounts_in_shell`, `accounts_syncing`, `accounts_devices`, `accounts_notifications_off` |
+| `AccountsHiddenSnapshotTest` | `accounts_hidden`, `accounts_hidden_rows`, `accounts_hidden_peek`, `accounts_hidden_stale` |
+| `ConnectedBanksSnapshotTest` | `accounts_banks_collapsed`, `_expanded`, `_reauth`, `_member_reauth`, `_bank_checked`, `_syncing` |
+| `BankLogosSnapshotTest` | `accounts_single_logo`, `accounts_expanded_logos`, `accounts_pinned_logo` |
+| `FamilySnapshotTest` | `family_accounts_member` |
+| `DesignSystemSnapshotTest` | `ds_expandable_group_heading` |
 
-1. **Do you want a group total in the header?** **Recommendation: no.** It makes the header look like an account again,
-   "Cards and loans" would add card debt to loan debt, and it has to be masked by Hide balances.
-2. **Should the type line go when it repeats the name ("Auto loan ••2210" over "Auto loan")?**
-   **Recommendation: leave it.** Rows would differ in shape for little gain; the band solves the actual problem.
+- New: `accounts_groups_collapsed` (all closed; light, dark, font150) and `accounts_groups_member` (no Manage, last group
+  closed; light, dark).
+- `AccountsSnapshotTest.balances` says every row is the same height; reword it.
+- `AccountBalanceRowPeekTest` stays green. Add: at 100% a row is the same height masked and peeked.
+
+### Web
+
+- Re-record, for phone and desktop in light, dark and font150: `accounts-*`, `accounts-hidden-*`
+  (`accounts.spec.ts`), `accounts-member-*` (`family.spec.ts`), `catalog-*` (`catalog.spec.ts`). Here `accounts-*` means
+  `accounts-{phone,desktop}-{light,dark,font150}.png`; the sheets, panels and Banks-only shots shouldn't change.
+- New: `accounts-groups-*`, the section with two groups open and one closed.
+- New: keyboard focus on a header, on a card's last account and on a closed header, light and dark: the ring shows whole
+  (`accounts-groups-focus-{header,last-row,closed}-{light,dark}.png`).
+- Unit: the "active" line is inside the "Accounts in QualitySpend" region; a member's region has no Manage; one kind of
+  account gives one list and no `h3`. Existing axe, overflow, `h3` and `controls.test.tsx` checks stay.
+
+### iOS
+
+- Re-record in `AccountsSnapshotTests`: `accounts`, `accounts_banks_open`, `accounts_bank_checked`, `accounts_one_bank`,
+  `accounts_hidden`; plus any other `AccountsContent` snapshot that shows the section.
+- New: `accounts_groups` with one group closed (light, dark, ax1) and `accounts_groups_member` with the last group closed
+  (light, dark).
+
+### By hand
+
+On a phone in light theme: find each header at arm's length, open and close the last group, and open a balance alert for
+an account in a closed group. With every group closed, check that Manage doesn't look like one more group. If headers
+aren't easy to find, the fallback is an `ink` header chevron.
+
+## 9. Phases
+
+Each is one commit with its docs, tests and snapshots, and can ship alone.
+
+1. **Android** (§4.1).
+2. **Web** (§4.3).
+3. **iOS** (§4.2). Reaches a phone only after gate G1.
+
+## 10. Open questions for Matt
+
+None.
