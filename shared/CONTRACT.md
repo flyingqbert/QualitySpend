@@ -23,7 +23,8 @@ startKoin { modules(fakeSharedModule()) }             // previews / Paparazzi / 
 - `fakeSharedModule(backend: FakeBackend = FakeBackend())` (`shared.fake`) — the same repository interfaces
   backed by `FakeQualitySpendData` (the November 2026 sample data). Edits work in memory (categorize advances
   the queue, the Overview count follows). `backend.failNext = AppError.Offline` makes the next write fail (rollback
-  previews). Without Koin: `FakeBackend().transactions`, `.overview`, `.categories`, `.clock`, `.data` …
+  previews). Tests: `txnPageSize` (lists load in pages), `hold(FakeCall)` / `release` (keep summaries, bulk saves or creates in
+  flight), `dropTransaction(id)`, `reloadLists()`. Without Koin: `FakeBackend().transactions`, `.overview`, `.categories`, `.clock`, `.data` …
 - Sample data: "today" is **Sat, Nov 28, 2026** (`data.today`, `data.now` = 3:00 pm Central), so headers read
   "Today · Sat, Nov 28", "2 days left", BCU "synced 2 min ago". Ids are constants on `FakeQualitySpendData`
   (`CAT_DINING`, `LABEL_KIDS`, `ITEM_SAMPLE` …). The 8 brief transactions are `data.briefTransactions`; 4 more

@@ -101,6 +101,38 @@ class FakeRepositoriesTest {
         assertEquals(6, b.transactions.reviewQueue.value.count)
     }
 
+    @Test fun `fake lists page, reload to page one or as deep as they were, and lose dropped rows`() = runTest {
+        val b = FakeBackend().apply { txnPageSize = 2 }
+        val p = b.transactions.pager(TransactionFilter())
+        fun loaded() = p.state.value.items.size
+        assertEquals(2, loaded())
+        kotlin.test.assertFalse(p.state.value.endReached)
+        repeat(2) { p.loadMore() }
+        assertEquals(6, loaded())
+        p.keepDepth = true
+        b.reloadLists()
+        assertEquals(6, loaded())
+        val first = p.state.value.items.first().id
+        b.dropTransaction(first)
+        assertTrue(p.state.value.items.none { it.id == first })
+        p.keepDepth = false
+        p.refresh()
+        assertEquals(2, loaded())
+        repeat(9) { p.loadMore() }
+        assertEquals(b.data.transactions.size - 1, loaded())
+        assertTrue(p.state.value.endReached)
+    }
+
+    @Test fun `a failed create makes nothing`() = runTest {
+        val b = FakeBackend()
+        b.failNext = AppError.Offline
+        assertIs<ApiResult.Err>(b.categories.create("Lunch", null, false))
+        b.failNext = AppError.Offline
+        assertIs<ApiResult.Err>(b.labelsRepo.create("Trip"))
+        assertTrue(b.categories.categories.value.value!!.none { it.name == "Lunch" })
+        assertTrue(b.labelsRepo.labels.value.value!!.none { it.name == "Trip" })
+    }
+
     @Test fun `fake bulk files and reviews, keeps splits, and one Undo puts it back until something else edits a row`() = runTest {
         val b = FakeBackend()
         val repo = b.transactions

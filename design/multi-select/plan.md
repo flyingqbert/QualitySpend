@@ -1,6 +1,6 @@
 # Multi-select on Transactions
 
-Select several transactions, then give them all one category or one label. Android first, then iOS. The web already has this (`web/src/features/transactions/BulkActions.tsx`); mobile uses the same server calls and the same words (`shared` `BulkDisplay`). Mockups: `mockups.html` (frame letters below). Status: rev 3, passed the design council (SE 9.5 / UX 9.5 / Arch 9; must-fix items marked [M-n]), nothing built.
+Select several transactions, then give them all one category or one label. Android first, then iOS. The web already has this (`web/src/features/transactions/BulkActions.tsx`); mobile uses the same server calls and the same words (`shared` `BulkDisplay`). Mockups: `mockups.html` (frame letters below). Status: built (S1–S3, Dec 30, 2026). Rev 3, passed the design council (SE 9.5 / UX 9.5 / Arch 9; must-fix items marked [M-n]).
 
 **Decisions in short**
 - Enter with **Select** in the top bar, or by long-pressing a row (which also ticks it). Frame A.

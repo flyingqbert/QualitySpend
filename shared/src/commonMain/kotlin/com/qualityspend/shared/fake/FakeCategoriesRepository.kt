@@ -42,6 +42,8 @@ internal class FakeCategoriesRepository(private val b: FakeBackend) : Categories
 
     override suspend fun refresh() = ok(b.cats.value).also { publish() }
     override suspend fun create(name: String, monthlyBudget: Money?, rollover: Boolean): ApiResult<Category> {
+        b.arrive(FakeCall.Create)
+        b.takeFailure()?.let { return ApiResult.Err(it) }
         clash(name, null)?.let { return ApiResult.Err(it) }
         val c = Category(b.newId("cat"), name.trim(), b.cats.value.size, monthlyBudget, rollover, false)
         b.cats.update { it + c }

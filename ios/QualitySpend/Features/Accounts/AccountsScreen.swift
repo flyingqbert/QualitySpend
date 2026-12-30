@@ -486,16 +486,6 @@ struct AccountBalanceRow: View {
     }
 }
 
-/// `accessibilityFocused` when there's a focus binding.
-private struct FocusTarget: ViewModifier {
-    let focus: AccessibilityFocusState<String?>.Binding?
-    let id: String
-
-    func body(content: Content) -> some View {
-        if let focus { content.accessibilityFocused(focus, equals: id) } else { content }
-    }
-}
-
 // MARK: Settings
 
 struct SettingsCard: View {

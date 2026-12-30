@@ -43,6 +43,9 @@ class FakeAppClock(private val instant: Instant, private val date: LocalDate) : 
     override fun today() = date
 }
 
+/** The calls [FakeBackend.hold] can keep in flight. */
+enum class FakeCall { Summary, BulkSave, Create }
+
 /**
  * In-memory stand-ins for every repository, seeded with [FakeQualitySpendData]. Edits work (categorize
  * removes the row from the review queue, labels and splits stick), so interactive previews behave.
@@ -72,6 +75,31 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     fun releaseSettingsSaves() {
         settingsSaveGate?.complete(Unit)
     }
+    /**
+     * Rows a page of a transactions list, like the server's 200; null (the default) = everything on one page. Set it before
+     * a list opens.
+     */
+    var txnPageSize: Int? = null
+    private val callGates = MutableStateFlow(emptyMap<FakeCall, kotlinx.coroutines.CompletableDeferred<Unit>>())
+
+    /** For Swift tests: from now on these calls wait for [release] before they "reach the server" (and take [failNext]). */
+    fun hold(call: FakeCall) = callGates.update { it + (call to kotlinx.coroutines.CompletableDeferred()) }
+    fun release(call: FakeCall) {
+        callGates.value[call]?.complete(Unit)
+        callGates.update { it - call }
+    }
+    internal suspend fun arrive(call: FakeCall) { callGates.value[call]?.await() }
+
+    /** The server no longer has this purchase (a pending charge that posted under a new id); every list drops it. */
+    fun dropTransaction(id: String) {
+        txns.update { l -> l.filterNot { it.id == id } }
+        txnsChanged()
+    }
+    /** Every transactions list reloads on its own, as after a rule run elsewhere: page one, or as deep as it was (`keepDepth`). */
+    fun reloadLists() = reloadListeners.toList().forEach { it() }
+    private val reloadListeners = mutableListOf<() -> Unit>()
+    internal fun onListsReload(l: () -> Unit) { reloadListeners += l }
+
     /** Every account settings PATCH that reached the "server", in order. */
     val settingsSent = mutableListOf<com.qualityspend.shared.api.AccountUpdate>()
     /**

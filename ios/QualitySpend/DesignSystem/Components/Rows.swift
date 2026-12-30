@@ -45,11 +45,19 @@ struct HelperText: View {
 /// Merchant row (Android `TransactionRow`): merchant, then chips (category or Split · n, Pending, Needs review, Paid
 /// from, labels), an optional one-line note, amount on the right (muted when pending) and a chevron. VoiceOver reads
 /// the row as one element ("Chipotle, Dining out, Needs review, $23.85").
+///
+/// `selected` not nil: selecting. A checkbox leads and the chevron goes; the box takes exactly the width the chevron gives
+/// up, so no text rewraps and the row keeps its height. The button around it toggles.
 struct TransactionRow: View {
     let model: TransactionRowModel
     var onTap: (() -> Void)? = nil
     /// A chevron without `onTap`: the row sits inside a `NavigationLink`.
     var showsChevron = false
+    var selected: Bool? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A chevron, or the checkbox in its place.
+    private static let endSlot: CGFloat = 18
 
     var body: some View {
         if let onTap {
@@ -63,42 +71,62 @@ struct TransactionRow: View {
 
     private var content: some View {
         HStack(spacing: QsSpacing.m) {
-            VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(model.merchant).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
-                    if let split = model.splitCategories {
-                        Text(split).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+            // At large text rows get tall: the box stays with the merchant's (first) line.
+            HStack(alignment: typeSize.isLargeFontScale ? .top : .center, spacing: QsSpacing.m) {
+                if let selected {
+                    ZStack {
+                        Text(verbatim: "A").qsStyle(QsType.bodyMedium).hidden()
+                        QsCheckbox(checked: selected)
                     }
+                    .fixedSize()
+                    .frame(width: Self.endSlot)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
                 }
-                ChipFlow {
-                    if model.splitCount >= 2 {
-                        NeutralChip.split(Int(model.splitCount))
-                    } else {
-                        CategoryChip(name: model.category, uncategorized: model.uncategorized)
-                    }
-                    if model.pending { PendingChip() }
-                    if model.needsReview { NeedsReviewChip() }
-                    if let paidFrom = model.paidFrom { NeutralChip.paidFrom(paidFrom) }
-                    ForEach(model.labels, id: \.self) { NeutralChip.label($0) }
-                }
-                if let note = Self.noteLine(model.note) {
-                    Text(note).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).lineLimit(1).truncationMode(.tail)
-                }
+                texts
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             MoneyText(text: model.amount, muted: model.pending)
-            if onTap != nil || showsChevron {
-                QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted)
+            if selected != nil {
+                EmptyView()
+            } else if onTap != nil || showsChevron {
+                QsIconView(.chevronRight, size: Self.endSlot).foregroundStyle(QsColors.muted)
             } else {
-                Color.clear.frame(width: 18, height: 18)
+                Color.clear.frame(width: Self.endSlot, height: Self.endSlot)
             }
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: qsFadeTime), value: selected != nil)
         .padding(.leading, QsSpacing.l)
         .padding(.trailing, QsSpacing.m)
         .padding(.vertical, 10)
         .frame(minHeight: 56)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.merchant).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
+                if let split = model.splitCategories {
+                    Text(split).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+                }
+            }
+            ChipFlow {
+                if model.splitCount >= 2 {
+                    NeutralChip.split(Int(model.splitCount))
+                } else {
+                    CategoryChip(name: model.category, uncategorized: model.uncategorized)
+                }
+                if model.pending { PendingChip() }
+                if model.needsReview { NeedsReviewChip() }
+                if let paidFrom = model.paidFrom { NeutralChip.paidFrom(paidFrom) }
+                ForEach(model.labels, id: \.self) { NeutralChip.label($0) }
+            }
+            if let note = Self.noteLine(model.note) {
+                Text(note).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).lineLimit(1).truncationMode(.tail)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// One line: a multi-line note shows its lines joined, then "…".
@@ -183,6 +211,8 @@ struct NavigationRow: View {
     /// line under the subtitle and the chevron stays beside the title's first line; at 1× it's inline (Android's
     /// `stackTrailing`).
     var stackTrailing = false
+    /// Replaces what VoiceOver reads from the texts ("Remove label Kids", where the title is only "Kids").
+    var accessibilityLabel: String? = nil
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -214,6 +244,7 @@ struct NavigationRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(QsPressStyle())
+        .modifier(SpokenLabel(text: accessibilityLabel))
     }
 }
 
@@ -269,6 +300,23 @@ extension PickerList where Footer == EmptyView {
     }
 }
 
+/// The box of a `QsCheckboxRow` or a transaction row while selecting: accent with a check, or a muted outline.
+struct QsCheckbox: View {
+    let checked: Bool
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 4).fill(checked ? QsColors.accent : Color.clear)
+            RoundedRectangle(cornerRadius: 4).strokeBorder(checked ? QsColors.accent : QsColors.muted, lineWidth: 2)
+            if checked { QsIconView(.check, size: 14).foregroundStyle(QsColors.onAccent) }
+        }
+        .frame(width: 20, height: 20)
+    }
+}
+
+/// How long the checkboxes and the action bar take to fade in when selecting starts.
+let qsFadeTime = 0.15
+
 /// A checkbox row (Android `QsCheckboxRow`): the whole row toggles, at least 48pt; VoiceOver reads one element.
 ///
 /// `amount`: money the row is about ("$612,400.12"), tabular ink after the text; at large text it moves under the
@@ -305,13 +353,8 @@ struct QsCheckboxRow: View {
         let stackAmount = amount != nil && typeSize.isLargeFontScale
         return HStack(alignment: amount != nil && !stackAmount ? .center : .top, spacing: QsSpacing.m) {
             if box {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4).fill(checked ? QsColors.accent : Color.clear)
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(checked ? QsColors.accent : QsColors.muted, lineWidth: 2)
-                    if checked { QsIconView(.check, size: 14).foregroundStyle(QsColors.onAccent) }
-                }
-                .frame(width: 20, height: 20)
-                .padding(.top, amount != nil && !stackAmount ? 0 : 1)
+                QsCheckbox(checked: checked)
+                    .padding(.top, amount != nil && !stackAmount ? 0 : 1)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(text).qsStyle(QsType.body).foregroundStyle(QsColors.ink)

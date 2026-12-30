@@ -15,6 +15,8 @@ internal class FakeLabelsRepository(private val b: FakeBackend) : LabelsReposito
     private fun publish() { flow.update { Loadable(b.labels.value) } }
     override suspend fun refresh() = ok(b.labels.value).also { publish() }
     override suspend fun create(name: String): ApiResult<Label> {
+        b.arrive(FakeCall.Create)
+        b.takeFailure()?.let { return ApiResult.Err(it) }
         b.labels.value.firstOrNull { it.name.equals(name.trim(), true) }?.let { return ok(it) }
         val l = Label(b.newId("label"), name.trim())
         b.labels.update { (it + l).sortedBy { x -> x.name.lowercase() } }

@@ -16,6 +16,31 @@ struct NewCategoryForm: Equatable {
     var nameError: String?
     var budgetError: String?
     var saving = false
+    /// The active category the name duplicates: offered as "Use Groceries" where the sheet can (`onUseExisting`).
+    var existing: (id: String, name: String)?
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.name == b.name && a.budgetText == b.budgetText && a.noBudget == b.noBudget && a.nameError == b.nameError
+            && a.budgetError == b.budgetError && a.saving == b.saving && a.existing?.id == b.existing?.id
+    }
+
+    /// Sets the field errors; returns what to create when the form is valid.
+    mutating func validate() -> (name: String, budget: BudgetInput)? {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        nameError = trimmed.isEmpty ? "Enter a name" : nil
+        let parsed: BudgetInput = noBudget ? BudgetInputNoBudget.shared : BudgetInputCompanion.shared.parse(text: budgetText)
+        budgetError = parsed is BudgetInputInvalid ? "Enter an amount, like 250" : nil
+        return nameError == nil && budgetError == nil ? (trimmed, parsed) : nil
+    }
+
+    /// After a failed save: an error about the name goes under it. Returns the message for a toast when it's another one.
+    mutating func failed(_ error: AppError, all: [QsCategory]) -> String? {
+        saving = false
+        guard error is AppErrorDuplicateName || error is AppErrorValidation else { return error.writeMessage }
+        nameError = error.writeMessage
+        existing = error is AppErrorDuplicateName ? CategoriesRowsKt.activeNameClash(all, name: name, exceptId: nil).map { ($0.id, $0.name) } : nil
+        return nil
+    }
 }
 
 /// Everything the detail screen draws (Android `TransactionDetailUiState`).
@@ -417,29 +442,23 @@ final class TransactionDetailModel {
 
     func saveNewCategory() {
         guard var form = newCategory, !form.saving else { return }
-        form.nameError = form.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Enter a name" : nil
-        let parsed: BudgetInput = form.noBudget ? BudgetInputNoBudget.shared : BudgetInputCompanion.shared.parse(text: form.budgetText)
-        form.budgetError = parsed is BudgetInputInvalid ? "Enter an amount, like 250" : nil
-        guard form.nameError == nil, form.budgetError == nil else {
+        guard let input = form.validate() else {
             newCategory = form
             return
         }
         form.saving = true
         newCategory = form
-        let name = form.name.trimmingCharacters(in: .whitespaces)
         Task { [repos] in
-            guard let r = try? await repos.categories.create(name: name, monthlyBudget: parsed.moneyOrNull, rollover: false) else {
+            guard let r = try? await repos.categories.create(name: input.name, monthlyBudget: input.budget.moneyOrNull, rollover: false) else {
                 newCategory?.saving = false
                 return
             }
             switch onEnum(of: r) {
             case .err(let e):
-                newCategory?.saving = false
-                if e.error is AppErrorDuplicateName || e.error is AppErrorValidation {
-                    newCategory?.nameError = e.error.writeMessage
-                } else {
-                    toasts.show(e.error.writeMessage)
-                }
+                let all = (repos.categories.allCategories.value.value as? [QsCategory]) ?? []
+                var failed = newCategory ?? form
+                if let message = failed.failed(e.error, all: all) { toasts.show(message) }
+                if newCategory != nil { newCategory = failed }
             case .ok(let ok):
                 newCategory = nil
                 if let c = ok.value as? QsCategory { pickCategory(c.id) }

@@ -50,6 +50,23 @@ and the four-page walkthrough. `BillsModel` mirrors Android's view model; `bills
 - Bills' Undo messages stay 8 seconds (`ToastCenter.show(_:undo:seconds:)`).
 - `export-icons.py` rewrites only the icon sets it generates; hand-added icons (`Tv`, `Bolt` and the other card icons) are kept.
 
+## Selecting several on Transactions (S3)
+
+`design/multi-select/plan.md` over shared `TransactionSelection`, `SelectionView` and `BulkDisplay` (Android's S2 is the
+reference). `TransactionsModel` holds `selection`, `matching` (the server's count; one `summary` answer also feeds the total
+bar) and `bulkSheet`, keeps the pager the ticks were made in (`held`, `keepDepth`), and runs the change.
+- **Nothing moves when selecting starts**: select-all covers the search box, or at large text Select's row
+  (`QsTopBar(stacksActions:)`; Cancel is `titleAction`, beside the title); the review intro keeps its space; the checkbox takes
+  exactly the chevron's width. `testNothingMovesWhenSelectingStarts` measures it from Large to AX5.
+- **Long press** is `QsHoldButton`: it times the button's own pressed state and adds no gesture, so scrolling and the swipe
+  end it, and lifting the finger afterwards isn't a tap. Rows are buttons here (a `NavigationLink` would open);
+  `TransactionDays(selection: nil)`, a category's month, keeps its links.
+- **`BulkSheetContent`** is one sheet whose content swaps, drawn only from its item (`BulkSheetState`), so it stays whole while
+  it slides away after selecting has ended.
+- **`ToastCenter.show(until:)`** takes a message away early: a bulk change's Undo, once `openBulkUndo` is no longer that one.
+- Tests page and hold the fakes from Swift: `FakeBackend.txnPageSize`, `hold` / `release(call:)`, `dropTransaction`,
+  `reloadLists`.
+
 ## Push notifications (N4)
 
 `design/push-notifications/delivery.md` §6.2 over the shared push code (`shared/CONTRACT.md` › iOS, N3/N4 entries).

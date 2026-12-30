@@ -8,6 +8,7 @@ final class ToastCenter {
     /// "Undo" and what it does; cleared with the message.
     private(set) var action: (label: String, run: () -> Void)?
     private var hideTask: Task<Void, Never>?
+    private var untilTask: Task<Void, Never>?
     /// Heights of the bottom bars on screen ("Mark reviewed", Save); messages show above them.
     private var bars: [UUID: CGFloat] = [:]
     var barHeight: CGFloat { bars.values.max() ?? 0 }
@@ -20,22 +21,31 @@ final class ToastCenter {
     func setBar(_ id: UUID, height: CGFloat?) { bars[id] = height }
 
     /// `undo` adds an Undo button (Android's snackbar action); the message stays 6 seconds then, to give time to tap it.
-    /// `seconds` overrides how long it stays (Bills' Undo messages stay 8).
-    func show(_ text: String, undo: (() -> Void)? = nil, seconds: Double? = nil) {
+    /// `seconds` overrides how long it stays (Bills' Undo messages stay 8). `until` returns when the message no longer
+    /// holds (a bulk change's Undo, once a newer edit would be wiped by it): it goes away then, whatever screen is showing.
+    func show(_ text: String, undo: (() -> Void)? = nil, seconds: Double? = nil, until: (@MainActor () async -> Void)? = nil) {
         message = text
         action = undo.map { ("Undo", $0) }
         UIAccessibility.post(notification: .announcement, argument: text)
         hideTask?.cancel()
+        untilTask?.cancel()
+        untilTask = until.map { until in
+            Task { [weak self] in
+                await until()
+                guard !Task.isCancelled else { return }
+                self?.dismiss()
+            }
+        }
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds ?? (undo == nil ? 4 : 6)))
             guard !Task.isCancelled else { return }
-            self?.message = nil
-            self?.action = nil
+            self?.dismiss()
         }
     }
 
     func dismiss() {
         hideTask?.cancel()
+        untilTask?.cancel()
         message = nil
         action = nil
     }
@@ -53,6 +63,8 @@ struct QsToast: View {
                 .qsStyle(QsType.small)
                 .foregroundStyle(QsColors.onInverse)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Beside a button, a text of two lines or more is the taller one.
+                .padding(.vertical, actionLabel == nil ? 0 : QsSpacing.s)
             if let actionLabel {
                 Button(actionLabel, action: onAction)
                     .qsStyle(QsType.labelStrong)

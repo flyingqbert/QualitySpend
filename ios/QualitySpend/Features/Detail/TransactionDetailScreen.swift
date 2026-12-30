@@ -265,16 +265,36 @@ struct AllCategoriesSheet: View {
     }
 }
 
-/// New category while categorizing: name, then track only (default) or a monthly budget. Saving files the transaction.
+/// New category while categorizing: name, then track only (default) or a monthly budget. Saving files the transaction (or
+/// the selected ones). `onUseExisting`: "Use Groceries" under a duplicate name files under that one instead. `presented`
+/// false: inside a sheet that sizes itself (selecting's one sheet).
 struct NewCategorySheet: View {
     @Binding var form: NewCategoryForm
+    var presented = true
+    var onUseExisting: ((String) -> Void)? = nil
     let onSave: () -> Void
     let onClose: () -> Void
 
     var body: some View {
+        if presented {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(QsColors.ground)
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         QsSheetContent(title: "New category", onClose: onClose) {
-            QsTextField(label: "Name", text: Binding(get: { form.name }, set: { form.name = $0; form.nameError = nil }),
-                        placeholder: "e.g. Pets", error: form.nameError, autocapitalization: .words, onSubmit: onSave)
+            VStack(alignment: .leading, spacing: 0) {
+                QsTextField(label: "Name", text: Binding(get: { form.name }, set: { form.name = $0; form.nameError = nil; form.existing = nil }),
+                            placeholder: "e.g. Pets", error: form.nameError, autocapitalization: .words, onSubmit: onSave)
+                if let existing = form.existing, let onUseExisting {
+                    QsTextButton(text: "Use \(existing.name)") { onUseExisting(existing.id) }
+                }
+            }
             VStack(alignment: .leading, spacing: 0) {
                 FieldLabel(text: "Monthly budget")
                 QsListCard {
@@ -291,9 +311,6 @@ struct NewCategorySheet: View {
         } footer: {
             QsPrimaryButton(text: "Create and file", loading: form.saving, loadingText: "Creating…", action: onSave)
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(QsColors.ground)
     }
 }
 

@@ -30,14 +30,26 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-internal class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
+/** [pageSize] null: every row is on one page. */
+internal class FakePager(private val b: FakeBackend, override val filter: TransactionFilter, private val pageSize: Int? = null) : TransactionPager {
+    private var depth = pageSize ?: Int.MAX_VALUE
     private val flow = MutableStateFlow(compute())
     override val state: StateFlow<PagedState> = flow.asStateFlow()
-    private fun compute() = PagedState(items = b.txnsFor(filter).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
+    private fun compute(): PagedState {
+        val all = b.txnsFor(filter).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
+        return PagedState(items = all.take(depth), endReached = all.size <= depth, loaded = true)
+    }
     fun publish() { flow.value = compute() }
-    override suspend fun refresh() = publish()
-    override suspend fun loadMore() {}
-    /** Every row is on one page here. */
+    fun reload() {
+        if (!keepDepth && pageSize != null) depth = pageSize
+        publish()
+    }
+    override suspend fun refresh() = reload()
+    override suspend fun loadMore() {
+        if (pageSize == null || flow.value.endReached) return
+        depth += pageSize
+        publish()
+    }
     override var keepDepth: Boolean = false
 }
 
@@ -50,6 +62,7 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
 
     init {
         b.onTxnsChanged { publish() }
+        b.onListsReload { pagers.forEach { it.reload() } }
     }
 
     private fun publish() {
@@ -59,6 +72,7 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
     }
 
     override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> {
+        b.arrive(FakeCall.Summary)
         b.takeFailure()?.let { return ApiResult.Err(it) }
         // Like the server: every match (no paging); excluded rows counted, not added.
         val rows = matching(filter)
@@ -67,7 +81,7 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
     private fun matching(filter: TransactionFilter): List<Transaction> =
         b.txnsFor(filter).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
 
-    override fun pager(filter: TransactionFilter): TransactionPager = FakePager(b, filter).also { pagers += it }
+    override fun pager(filter: TransactionFilter): TransactionPager = FakePager(b, filter, b.txnPageSize).also { pagers += it }
     override fun observe(id: String): Flow<Transaction?> = b.txns.map { l -> l.firstOrNull { it.id == id } }.distinctUntilChanged()
     override suspend fun get(id: String): ApiResult<Transaction> =
         b.txns.value.firstOrNull { it.id == id }?.let { ok(it) } ?: ApiResult.Err(AppError.NotFound())
@@ -109,6 +123,7 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
             b.bulk.finish(save)
             return ApiResult.Err(e)
         }
+        b.arrive(FakeCall.BulkSave)
         b.takeFailure()?.let { return refused(it) }
         val rows = when (target) {
             is BulkTarget.Rows -> {

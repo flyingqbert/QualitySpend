@@ -215,10 +215,57 @@ private struct QsButtonBase: View {
     }
 }
 
+/// A button that also does something when held (`onHold` nil: just a button). It times the button's own pressed state and
+/// adds no gesture, so scrolling and a row's swipe work as on any button: both end the press, and with it the hold. The
+/// finger lifting after a hold isn't a tap. `canHold` is asked when the time is up (false: the row is being swiped).
+struct QsHoldButton<Label: View>: View {
+    let action: () -> Void
+    var onHold: (() -> Void)? = nil
+    var canHold: () -> Bool = { true }
+    @ViewBuilder let label: Label
+    @State private var timer: Task<Void, Never>?
+    @State private var held = false
+    static var holdTime: Duration { .milliseconds(450) }
+
+    var body: some View {
+        Button {
+            if held { held = false } else { action() }
+        } label: {
+            label
+        }
+        .buttonStyle(QsPressStyle(onPress: pressed))
+        .onDisappear { timer?.cancel() }
+    }
+
+    private func pressed(_ down: Bool) {
+        timer?.cancel()
+        if down {
+            held = false
+            guard let onHold else { return }
+            timer = Task {
+                try? await Task.sleep(for: Self.holdTime)
+                guard !Task.isCancelled, canHold() else { return }
+                held = true
+                onHold()
+            }
+        } else if held {
+            // The finger may have left the row, and then no tap comes to clear it.
+            timer = Task {
+                try? await Task.sleep(for: .milliseconds(100))
+                if !Task.isCancelled { held = false }
+            }
+        }
+    }
+}
+
 /// Pressed state: a light dim, no scale (calm, like Android's ripple-free surfaces).
+/// `onPress`: told when the press starts and ends.
 struct QsPressStyle: ButtonStyle {
+    var onPress: ((Bool) -> Void)? = nil
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+            .onChange(of: configuration.isPressed) { onPress?(configuration.isPressed) }
     }
 }
 
