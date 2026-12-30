@@ -211,7 +211,10 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   `toggle` / `apply(offer, …)` for taps; `settled(filters, paged)` on **every** list change with that list's own filter
   (null = end selecting; its `message` is shown once); `view(filters, paged, matching, labels)` is everything drawn,
   including `target` for `bulkUpdate` (null = the buttons are disabled) and `offer` (null = no rows to offer). All matching
-  without a count offers the loaded rows, so a count that can't be had is no dead end.
+  without a count offers the loaded rows, so a count that can't be had is no dead end. `needsCount(filters, paged)`: when to
+  ask for the count. `categoryRefusal`: say it instead of opening Set category (only split purchases). `tooMany`, then
+  `caption`, then `searchCaption` (only when the search box is hidden) go beside the button. After a refused save,
+  `restored(filters, paged, rowsGone)` is the selection to bring back.
 - `TransactionDto.ruleId`: the rule that filed the row while `categorySource = rule` (null otherwise, or once that rule
   is deleted). Additive; Android ignores it. The web's single-row Undo sends it back in its restore snapshot, so a
   rule-filed row keeps its rule link.

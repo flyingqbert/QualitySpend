@@ -7,7 +7,29 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.res.pluralStringResource
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.qsFadeIn
+import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
+import com.qualityspend.app.ui.designsystem.components.rememberTalkBackFocus
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import com.qualityspend.shared.display.BulkDisplay
+import com.qualityspend.shared.display.MatchingCount
+import com.qualityspend.shared.display.SelectAllOffer
+import com.qualityspend.shared.display.SelectionView
+import com.qualityspend.shared.display.TransactionSelection
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -64,8 +86,10 @@ fun TransactionsRoute(
     // The needsReview / categoryId / month nav arguments are read once, in the ViewModel. Re-applying
     // them here would snap the list back to Needs review every time you come back from a detail.
     MessageEffect(state.message, onShown = { vm.onAction(TransactionsAction.MessageShown) }, onUndo = { vm.onAction(TransactionsAction.Undo(it)) })
+    BackHandler(enabled = state.selecting != null) { vm.onAction(TransactionsAction.CancelSelecting) }
     TransactionsScreen(state, vm::onAction, onOpenTransaction)
     state.sheet?.let { FilterSheetContent(state, it, vm::onAction) }
+    state.bulkSheet?.let { BulkSheetContent(state, it, vm::onAction) }
 }
 
 /** m-transactions / m-transactions-review. Stateless. */
@@ -77,19 +101,69 @@ fun TransactionsScreen(
     modifier: Modifier = Modifier,
 ) {
     val reviewing = state.filters.view == TxnView.NeedsReview
+    val selecting = state.selecting
+    val large = isLargeFontScale()
+    val haptics = rememberQsHaptics()
+    val focus = rememberTalkBackFocus()
+    // Where selecting was started: a long-pressed row, or Select (null). TalkBack goes back there.
+    var startRow by remember { mutableStateOf<String?>(null) }
+    val start = { id: String? ->
+        startRow = id
+        onAction(TransactionsAction.StartSelecting(id))
+    }
+    var wasSelecting by remember { mutableStateOf(selecting != null) }
+    LaunchedEffect(selecting != null) {
+        val now = selecting != null
+        if (now == wasSelecting) return@LaunchedEffect
+        wasSelecting = now
+        focus.moveTo(if (now) FOCUS_TITLE else if (startRow != null) FOCUS_ROW else FOCUS_SELECT)
+    }
     Column(modifier.fillMaxSize()) {
-        QsTopBar(stringResource(R.string.txns_title))
+        QsTopBar(
+            title = selecting?.title ?: stringResource(R.string.txns_title),
+            onBack = if (selecting != null) ({ onAction(TransactionsAction.CancelSelecting) }) else null,
+            backLabel = BulkDisplay.CANCEL_LABEL,
+            backIcon = QsIcons.Close,
+            titleModifier = focus.target(FOCUS_TITLE).then(if (selecting != null) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+        ) {
+            // The button's text lines up with the 16dp gutter: at the end of the title's row, or at the start of its own.
+            val inGutter = Modifier.offset(x = if (large) (-12).dp else 12.dp)
+            when {
+                // At large text the search box stays and select-all takes Select's row (§3.9), so no row above the list moves.
+                selecting != null -> if (large) {
+                    Box(Modifier.fillMaxWidth()) {
+                        QsTextButton(BulkDisplay.SELECT, {}, Modifier.alpha(0f).clearAndSetSemantics {}, enabled = false)
+                        // Beside a button this wide "Select up to 1,000 at once." would be off screen, so it takes the row. No
+                        // "Search: costco": the search box is right below.
+                        val offer = selecting.tooMany?.let(SelectAllOffer::Note) ?: selecting.offer
+                        SelectAll(offer, selecting.caption, onAction, Modifier.matchParentSize(), large = true)
+                    }
+                }
+                state.canSelect -> QsTextButton(BulkDisplay.SELECT, { start(null) }, inGutter.then(focus.target(FOCUS_SELECT)))
+            }
+        }
         Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            QsSearchField(
-                value = state.searchText,
-                onValueChange = { onAction(TransactionsAction.Search(it)) },
-                placeholder = stringResource(R.string.txns_search_placeholder),
-                label = stringResource(R.string.txns_search_label),
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            if (selecting != null && !large) {
+                // The search box's height exactly.
+                val caption = selecting.tooMany ?: selecting.caption ?: selecting.searchCaption
+                SelectAll(selecting.offer, caption, onAction, Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp), large = false)
+            } else {
+                QsSearchField(
+                    value = state.searchText,
+                    onValueChange = { onAction(TransactionsAction.Search(it)) },
+                    placeholder = stringResource(R.string.txns_search_placeholder),
+                    label = stringResource(R.string.txns_search_label),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             FilterChips(state, onAction)
         }
-        SyncRefreshBox(syncing = state.syncing, onSync = { onAction(TransactionsAction.Sync) }, modifier = Modifier.weight(1f)) {
+        SyncRefreshBox(
+            syncing = state.syncing,
+            onSync = { onAction(TransactionsAction.Sync) },
+            modifier = Modifier.weight(1f),
+            enabled = selecting == null,
+        ) {
             when {
                 state.loading -> Column(Modifier.fillMaxSize().padding(16.dp)) { SkeletonList(rows = 6) }
                 state.error != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -108,11 +182,88 @@ fun TransactionsScreen(
                         else -> EmptyState(title = stringResource(R.string.txns_empty_month_title), body = stringResource(R.string.txns_empty_month_body), icon = QsIcons.Transactions)
                     }
                 }
-                else -> TransactionList(state, reviewing, onAction, onOpenTransaction)
+                else -> TransactionList(
+                    state, reviewing, onAction, onOpenTransaction,
+                    RowSelection(
+                        ticked = selecting?.ticked,
+                        onToggle = { id ->
+                            haptics.tick()
+                            onAction(TransactionsAction.ToggleRow(id))
+                        },
+                        onLongPress = { id ->
+                            haptics.confirm()
+                            start(id)
+                        },
+                        rowModifier = { id -> if (id == startRow) focus.target(FOCUS_ROW) else Modifier },
+                    ),
+                )
             }
         }
-        // With a Date filter: what the filtered list adds up to, pinned above the bottom navigation.
-        state.total?.let { FilterTotalBar(it) }
+        // One pinned bar above the bottom navigation: what to do with the ticked rows, or, with a Date filter, what the
+        // filtered list adds up to.
+        if (selecting != null) SelectionBar(selecting, onAction) else state.total?.let { FilterTotalBar(it) }
+    }
+}
+
+private const val FOCUS_TITLE = "title"
+private const val FOCUS_SELECT = "select"
+private const val FOCUS_ROW = "row"
+
+/**
+ * "Select all 13 shown" (or what [offer] says) with a muted [caption] at the end. [modifier] fixes the height: at large text
+ * what doesn't fit scrolls.
+ */
+@Composable
+private fun SelectAll(offer: SelectAllOffer?, caption: String?, onAction: (TransactionsAction) -> Unit, modifier: Modifier, large: Boolean) {
+    val c = QsTheme.colors
+    if (offer is SelectAllOffer.Note) {
+        Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+            Text(offer.text, style = QsTheme.type.caption, color = c.muted)
+        }
+        return
+    }
+    Row(
+        if (large) modifier.horizontalScroll(rememberScrollState()) else modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (offer != null) QsTextButton(offer.text, { onAction(TransactionsAction.SelectAll) }, Modifier.offset(x = (-12).dp))
+        if (caption != null) {
+            Text(
+                caption,
+                modifier = if (large) Modifier else Modifier.weight(1f),
+                style = QsTheme.type.caption,
+                color = c.muted,
+                textAlign = TextAlign.End,
+                maxLines = if (large) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** What to do with the ticked rows, in the total bar's place. Stacked at large text. */
+@Composable
+private fun SelectionBar(view: SelectionView, onAction: (TransactionsAction) -> Unit) {
+    val category = @Composable { m: Modifier ->
+        QsPrimaryButton(BulkDisplay.SET_CATEGORY, { onAction(TransactionsAction.OpenBulkSheet(BulkSheet.Category)) }, m, enabled = view.canAct)
+    }
+    val labels = @Composable { m: Modifier ->
+        QsSecondaryButton(
+            BulkDisplay.LABELS, { onAction(TransactionsAction.OpenBulkSheet(BulkSheet.Labels)) }, m,
+            icon = QsIcons.Tag, enabled = view.canAct, size = QsButtonSize.Large,
+        )
+    }
+    QsBottomActionBar(Modifier.qsFadeIn()) {
+        if (isLargeFontScale()) {
+            category(Modifier.fillMaxWidth())
+            labels(Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                category(Modifier.weight(1f))
+                labels(Modifier.weight(1f))
+            }
+        }
     }
 }
 
@@ -205,13 +356,24 @@ fun previewTransactionsState(
     view: TxnView = TxnView.All,
     data: FakeQualitySpendData = FakeQualitySpendData(),
     items: List<Transaction>? = null,
+    /** Selecting: the ticked ids (null = not selecting). */
+    ticked: Set<String>? = null,
+    allMatching: Boolean = false,
+    /** What the server says match; more than [items] = more to load. */
+    matching: Int? = null,
+    filters: TxnFilters = TxnFilters(view = view),
 ): TransactionsUiState {
     val list = items ?: if (view == TxnView.NeedsReview) data.transactions.filter { it.needsReview } else data.transactions
     return transactionsUiState(
-        PagedState(items = list, loaded = true, endReached = true),
+        PagedState(items = list, loaded = true, endReached = matching == null || matching <= list.size),
         data.categories, data.labels, data.connections.flatMap { it.accounts },
         data.transactions.count { it.needsReview }, data.today,
-        TransactionsUiState(filters = TxnFilters(view = view)),
+        TransactionsUiState(
+            filters = filters,
+            searchText = filters.search,
+            selection = ticked?.let { TransactionSelection(filters, it, allMatching) },
+            matching = matching?.let { MatchingCount(filters, it) },
+        ),
     )
 }
 

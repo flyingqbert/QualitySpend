@@ -123,7 +123,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   Custom amounts (`design/balance-alerts/custom-amounts.md`, C1–C4, V35): each alert is a switch plus a typed amount (cards: dollars
   left before the limit), Credit limit has no Save button; deployed Dec 27, 2026 (V35, Play 332, web); iOS built.
 - Multi-select on Transactions (`design/multi-select/plan.md`, S1–S3): S1 (server split rule, shared selection and bulk
-  repository, web messages) built, not deployed: deploy the backend before the web. Next: S2 Android, S3 iOS.
+  repository, web messages) built, not deployed: deploy the backend before the web, any Play
+  upload or `installCloud` (the old server would refile split purchases). S2 Android built. Next: S3 iOS.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.

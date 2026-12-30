@@ -10,20 +10,22 @@ import com.qualityspend.shared.repo.PagedState
  *
  * Ticks count only under the [filters] they were made with: another filter shows none, and coming back to the first one
  * before ticking anything brings them back. [allMatching]: everything the filters match, loaded or not ([ids] then don't
- * matter). [shownFor]: the last filter whose list had rows.
+ * matter). [shownFor]: the last filter whose list had rows. [goneSaid]: a refused save just said some rows are gone, so the
+ * reload that unticks them says nothing more ([restored]).
  */
 data class TransactionSelection(
     val filters: TxnFilters,
     val ids: Set<String> = emptySet(),
     val allMatching: Boolean = false,
     val shownFor: TxnFilters? = null,
+    val goneSaid: Boolean = false,
 ) {
     /**
      * A row was tapped. [loaded]: the shown rows' ids, in order. Unticking one of all matching leaves the loaded rows
      * minus that one (the server has no "all except"), and says so.
      */
     fun toggle(id: String, filters: TxnFilters, loaded: List<String>): SelectionToggle {
-        val now = under(filters)
+        val now = under(filters).copy(goneSaid = false)
         if (now.allMatching) {
             val rest = loaded.filter { it != id }.toSet()
             return SelectionToggle(now.copy(ids = rest, allMatching = false), rest.size.takeIf { it > 0 }?.let(BulkDisplay::onlyLoadedSelected))
@@ -33,7 +35,7 @@ data class TransactionSelection(
 
     /** The select-all button was tapped. */
     fun apply(offer: SelectAllOffer, filters: TxnFilters, loaded: List<String>): TransactionSelection {
-        val now = under(filters)
+        val now = under(filters).copy(goneSaid = false)
         return when (offer) {
             is SelectAllOffer.Shown -> now.copy(ids = loaded.toSet(), allMatching = false)
             is SelectAllOffer.Matching -> now.copy(ids = loaded.toSet(), allMatching = true)
@@ -56,8 +58,23 @@ data class TransactionSelection(
         val loaded = paged.items.mapTo(HashSet()) { it.id }
         val kept = ids.filterTo(LinkedHashSet()) { it in loaded }
         val gone = ids.size - kept.size
-        return if (gone == 0) SelectionToggle(shown, null) else SelectionToggle(shown.copy(ids = kept), BulkDisplay.noLongerInList(gone))
+        if (gone == 0) return SelectionToggle(shown, null)
+        return SelectionToggle(shown.copy(ids = kept, goneSaid = false), BulkDisplay.noLongerInList(gone).takeUnless { goneSaid })
     }
+
+    /**
+     * This selection back after a refused save, over the list as it is now; null = that list is empty, so selecting has
+     * ended. [rowsGone]: the refusal (`AppError.NotFound`) already told him, so the ticks that go say nothing, now or when
+     * the list reloads.
+     */
+    fun restored(filters: TxnFilters, paged: PagedState, rowsGone: Boolean): TransactionSelection? {
+        val back = settled(filters, paged)?.selection ?: return null
+        return back.copy(goneSaid = rowsGone && back.ids.size == ids.size)
+    }
+
+    /** Ask the server how many match ([MatchingCount]): there may be more than are loaded, or all of them are selected. */
+    fun needsCount(filters: TxnFilters, paged: PagedState): Boolean =
+        paged.loaded && (!paged.endReached || under(filters).allMatching)
 
     /** The selection as it is under [filters]: a different one starts over. */
     internal fun under(filters: TxnFilters): TransactionSelection =
@@ -93,12 +110,16 @@ data class SelectionView(
     val canAct: Boolean,
     /** Null = no rows to offer (loading, failed or empty list). */
     val offer: SelectAllOffer?,
-    /** At the end of the select-all row; null = none. */
+    /** At the end of the select-all row: "All matching", or "All matching “costco”"; null = none. */
     val caption: String?,
+    /** "Search: costco", there when [caption] is null and the search box is hidden. */
+    val searchCaption: String?,
+    /** Over 1,000 ticked by hand: why the buttons are disabled. Before the captions; wrap it, never cut it. */
+    val tooMany: String?,
     val categorySubtitle: String,
     val labelsSubtitle: String,
-    /** Only split purchases are ticked: Set category says [BulkDisplay.ONLY_SPLITS] instead of opening. False with all matching (unloaded rows can't be known). */
-    val onlySplits: Boolean,
+    /** Say this instead of opening Set category: only split purchases are ticked. Null with all matching (unloaded rows can't be known). */
+    val categoryRefusal: String?,
     val addLabels: List<Label>,
     val removeLabels: List<Label>,
     val target: BulkTarget?,
@@ -149,12 +170,9 @@ fun TransactionSelection.view(filters: TxnFilters, paged: PagedState, matching: 
         count = count,
         canAct = target != null,
         offer = offer,
-        caption = when {
-            now.allMatching -> BulkDisplay.allMatchingCaption(search)
-            count > BulkDisplay.MAX -> BulkDisplay.TOO_MANY_SELECTED
-            search.isNotEmpty() -> BulkDisplay.searchCaption(search)
-            else -> null
-        },
+        caption = if (now.allMatching) BulkDisplay.allMatchingCaption(search) else null,
+        searchCaption = if (search.isEmpty()) null else BulkDisplay.searchCaption(search),
+        tooMany = if (!now.allMatching && count > BulkDisplay.MAX) BulkDisplay.TOO_MANY_SELECTED else null,
         categorySubtitle = when {
             !now.allMatching -> BulkDisplay.categorySubtitle(count, rows.count { it.needsReview && !it.isSplit }, rows.count { it.isSplit })
             total != null -> BulkDisplay.categorySubtitleAllMatching(total)
@@ -165,7 +183,7 @@ fun TransactionSelection.view(filters: TxnFilters, paged: PagedState, matching: 
             total != null -> BulkDisplay.allMatchingSelected(total)
             else -> BulkDisplay.ALL_MATCHING
         },
-        onlySplits = !now.allMatching && rows.isNotEmpty() && rows.all { it.isSplit },
+        categoryRefusal = if (target != null && !now.allMatching && rows.all { it.isSplit }) BulkDisplay.ONLY_SPLITS else null,
         // One that every selected row has already is only under Remove. Unloaded rows may carry any, or none.
         addLabels = if (now.allMatching) labels else labels.filter { l -> rows.isEmpty() || rows.any { l.id !in it.labelIds } },
         removeLabels = if (now.allMatching) labels else labels.filter { it.id in carried },

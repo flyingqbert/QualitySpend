@@ -89,6 +89,18 @@ fun ColumnScope.QsAnimatedVisibility(visible: Boolean, modifier: Modifier = Modi
 @Composable
 fun Modifier.qsAnimateContentSize(): Modifier = if (reduceMotion()) this else animateContentSize(tween(QS_MOTION_MS))
 
+/** How long the checkboxes and the action bar take to fade in when selecting starts. */
+const val QS_FADE_MS = 150
+
+/** Fades in once, when it first shows; there at once with [reduceMotion]. Takes its place in the layout right away. */
+@Composable
+fun Modifier.qsFadeIn(): Modifier {
+    if (reduceMotion()) return this
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { alpha.animateTo(1f, tween(QS_FADE_MS)) }
+    return this.graphicsLayer { this.alpha = alpha.value }
+}
+
 /** `Modifier.animateItem()` for a LazyColumn item (fades in/out, slides to its new place); none with [reduceMotion]. */
 @Composable
 fun LazyItemScope.qsAnimateItem(modifier: Modifier = Modifier): Modifier = if (reduceMotion()) modifier else modifier.animateItem()

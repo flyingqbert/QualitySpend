@@ -120,7 +120,8 @@ class TransactionSelectionTest {
         val v = selected(*paged.ids.toTypedArray()).view(paged)
         assertFalse(v.canAct)
         assertNull(v.target)
-        assertEquals("Select up to 1,000 at once.", v.caption)
+        assertEquals("Select up to 1,000 at once.", v.tooMany)
+        assertNull(selected(*paged.ids.drop(1).toTypedArray()).view(paged).tooMany)
         assertTrue(selected(*paged.ids.drop(1).toTypedArray()).view(paged).canAct)
     }
 
@@ -192,19 +193,20 @@ class TransactionSelectionTest {
         val v = selected("a", "b", "s").view(paged)
         assertEquals("3 selected. Marks 1 reviewed. 1 split purchase keeps its split.", v.categorySubtitle)
         assertEquals("3 selected", v.labelsSubtitle)
-        assertFalse(v.onlySplits)
+        assertNull(v.categoryRefusal)
         assertEquals(BulkTarget.Rows(listOf("a", "b", "s")), v.target)
         assertEquals("1 selected", selected("b").view(paged).categorySubtitle)
     }
 
     @Test fun `only split purchases, never known with all matching`() {
         val paged = list(txn("s", split = true), txn("a"), end = false)
-        assertTrue(selected("s").view(paged).onlySplits)
+        assertEquals("Split purchases keep their splits. Open one to change it.", selected("s").view(paged).categoryRefusal)
+        assertNull(selected("s").view(paged.copy(loading = true)).categoryRefusal, "the buttons are disabled")
         assertTrue(selected("s").view(paged).canAct, "labels still work")
-        assertFalse(selected("s", "a").view(paged).onlySplits)
-        assertFalse(selected().view(paged).onlySplits)
+        assertNull(selected("s", "a").view(paged).categoryRefusal)
+        assertNull(selected().view(paged).categoryRefusal)
         val splits = list(txn("s", split = true), end = false)
-        assertFalse(TransactionSelection(all, allMatching = true).view(splits, 20).onlySplits)
+        assertNull(TransactionSelection(all, allMatching = true).view(splits, 20).categoryRefusal)
     }
 
     @Test fun `labels - one that every row has is only under Remove`() {
@@ -222,9 +224,44 @@ class TransactionSelectionTest {
 
     @Test fun `the search is named at the row's end`() {
         val costco = TxnFilters(search = " costco ")
-        assertEquals("Search: costco", selected(filters = costco).view(rows(2), filters = costco).caption)
+        val v = selected(filters = costco).view(rows(2), filters = costco)
+        assertEquals("Search: costco", v.searchCaption)
+        assertNull(v.caption)
         assertEquals("All matching “costco”", TransactionSelection(costco, allMatching = true).view(rows(2, end = false), 9, costco).caption)
-        assertNull(selected("t1").view(rows(2)).caption)
+        assertNull(selected("t1").view(rows(2)).searchCaption)
         assertEquals(BulkDisplay.CLEAR, selected("t1", "t2").view(rows(2)).offer?.text)
+    }
+
+    @Test fun `the count is asked for while more may match, or with all matching`() {
+        assertTrue(selected().needsCount(all, rows(50, end = false)))
+        assertFalse(selected().needsCount(all, rows(50)))
+        assertFalse(selected().needsCount(all, PagedState(loading = true)), "not before the list is there")
+        val every = TransactionSelection(all, allMatching = true)
+        assertTrue(every.needsCount(all, rows(50)))
+        assertFalse(every.needsCount(review, rows(50)), "another filter starts over")
+    }
+
+    @Test fun `after a refusal that said rows are gone, unticking them says nothing`() {
+        val s = selected("t1", "t9")
+        // The list reloads after the selection is back ...
+        val back = s.restored(all, list(txn("t1"), txn("t9")), rowsGone = true)!!
+        assertEquals(setOf("t1", "t9"), back.ids)
+        val loading = back.settled(all, rows(3).copy(loading = true))!!.selection
+        val after = loading.settled(all, rows(3))!!
+        assertNull(after.message)
+        assertEquals(setOf("t1"), after.selection.ids)
+        // ... or before. Only that one time: the next loss is news.
+        val late = s.restored(all, rows(3), rowsGone = true)!!
+        for (sel in listOf(after.selection, late)) {
+            assertEquals(setOf("t1"), sel.ids)
+            assertEquals("1 selected purchase is no longer in this list.", sel.settled(all, list(txn("t2")))!!.message)
+        }
+        // A tap moves on, and any other refusal said nothing about rows.
+        val loaded = listOf("t1", "t2", "t9")
+        assertNotNull(back.toggle("t2", all, loaded).selection.settled(all, rows(3))!!.message)
+        assertFalse(back.apply(SelectAllOffer.Clear("Clear"), all, loaded).goneSaid)
+        assertNotNull(s.restored(all, list(txn("t1"), txn("t9")), rowsGone = false)!!.settled(all, rows(3))!!.message)
+        // Nothing left in the list he was in.
+        assertNull(s.copy(shownFor = all).restored(all, list(), rowsGone = true))
     }
 }

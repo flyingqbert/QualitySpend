@@ -38,6 +38,8 @@ fun QsTopBar(
     backLabel: String = "Back",
     /** [QsIcons.Close] for the first step of a flow (it leaves instead of going back). */
     backIcon: ImageVector = QsIcons.ChevronLeft,
+    /** On the title itself: a TalkBack focus target, a live region ("3 selected"). */
+    titleModifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     // At large text the actions (status chip, "Reorder", "Edit budgets") drop below the title, so the
@@ -59,7 +61,7 @@ fun QsTopBar(
             }
             Text(
                 title,
-                modifier = Modifier
+                modifier = titleModifier
                     .weight(1f)
                     .then(if (onBack != null) Modifier.offset(x = (-16).dp) else Modifier)
                     .semantics { heading() },

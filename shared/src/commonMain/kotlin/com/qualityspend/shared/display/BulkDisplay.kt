@@ -55,7 +55,7 @@ object BulkDisplay {
 
     /** One of all matching was unticked: "Only the 49 loaded rows are selected now." */
     fun onlyLoadedSelected(count: Int): String =
-        if (count == 1) "Only the 1 loaded row is selected now." else "Only the ${count.grouped()} loaded rows are selected now."
+        if (count == 1) "Only 1 loaded row is selected now." else "Only the ${count.grouped()} loaded rows are selected now."
 
     /** Ticked rows left the list: "1 selected purchase is no longer in this list." */
     fun noLongerInList(count: Int): String =
@@ -90,10 +90,10 @@ object BulkDisplay {
     fun selectLabel(merchant: String, amount: Money): String = "Select $merchant, ${amount.format()}"
 
     /** The header checkbox over the loaded rows: "Select all 12 shown". */
-    fun selectShownLabel(shown: Int): String = "Select all $shown shown"
+    fun selectShownLabel(shown: Int): String = "Select all ${shown.grouped()} shown"
 
-    /** "3 selected". */
-    fun selectedCount(count: Int): String = "$count selected"
+    /** "3 selected", "1,000 selected". */
+    fun selectedCount(count: Int): String = "${count.grouped()} selected"
 
     /** The wide bar's amounts, up to three ("$86.42 · $212.63 · $41.07"); null for more (they wouldn't fit). */
     fun selectedAmounts(amounts: List<Money>): String? =

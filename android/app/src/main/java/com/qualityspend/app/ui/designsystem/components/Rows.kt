@@ -8,6 +8,10 @@ import androidx.compose.ui.draw.rotate
 import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
+import com.qualityspend.shared.display.BulkDisplay
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
@@ -59,6 +63,9 @@ typealias TransactionRowModel = com.qualityspend.shared.display.TransactionRowMo
  * The whole row is one TalkBack node ("Chipotle, Dining out, Needs review, $23.85").
  * Use inside a [QsListCard] with [QsDivider]s between rows. On real screens pass [onClick] for every
  * row (even chevron-less ones need to open to recategorize, label or add a note).
+ *
+ * [selected] not null: selecting. The row is a checkbox ([onClick] toggles it); its box takes exactly the width the chevron
+ * gives up, so no text rewraps and the row keeps its height. [onLongClick] starts selecting (TalkBack: "Select").
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -66,18 +73,51 @@ fun TransactionRow(
     model: TransactionRowModel,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val c = QsTheme.colors
+    val clickLabel = if (model.needsReview) "Categorize" else "Open details"
+    // A row already here when selecting starts fades its box in; one scrolled to later just has it.
+    val hereBefore = remember { selected == null }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = if (model.needsReview) "Categorize" else "Open details", onClick = onClick) else Modifier)
+            .then(
+                when {
+                    onClick == null -> Modifier
+                    selected != null -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+                    // The caller plays the long press's haptic (QsHaptics follows the app's own few).
+                    onLongClick != null -> Modifier.combinedClickable(
+                        role = Role.Button, onClickLabel = clickLabel, onLongClickLabel = BulkDisplay.SELECT, onLongClick = onLongClick,
+                        hapticFeedbackEnabled = false, onClick = onClick,
+                    )
+                    else -> Modifier.clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+                },
+            )
             .semantics(mergeDescendants = true) {}
             .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (selected != null) {
+            // At large text rows get tall: the box stays with the merchant's (first) line.
+            val firstLine = with(LocalDensity.current) { QsTheme.type.bodyMedium.lineHeight.toDp() }
+            Box(
+                (if (hereBefore) Modifier.qsFadeIn() else Modifier)
+                    .width(ROW_END_SLOT)
+                    .then(if (isLargeFontScale()) Modifier.align(Alignment.Top).height(firstLine) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Checkbox(
+                    checked = selected,
+                    onCheckedChange = null,
+                    colors = CheckboxDefaults.colors(checkedColor = c.accent, uncheckedColor = c.muted, checkmarkColor = c.onAccent),
+                    modifier = Modifier.requiredSize(20.dp),
+                )
+            }
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column {
                 Text(model.merchant, style = QsTheme.type.bodyMedium, color = c.ink)
@@ -108,13 +148,16 @@ fun TransactionRow(
             }
         }
         MoneyText(model.amount, muted = model.pending)
-        if (onClick != null) {
-            Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
-        } else {
-            Spacer(Modifier.width(18.dp))
+        when {
+            selected != null -> {}
+            onClick != null -> Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(ROW_END_SLOT))
+            else -> Spacer(Modifier.width(ROW_END_SLOT))
         }
     }
 }
+
+/** A transaction row's chevron, or its checkbox while selecting. */
+private val ROW_END_SLOT = 18.dp
 
 /**
  * Settings-style navigation row (Accounts: "Rules 3 >", "Manage categories", "Sign out of this device").
@@ -141,6 +184,8 @@ fun NavigationRow(
     /** What TalkBack says the tap does ("Edit"), when it isn't obvious from the title. */
     onClickLabel: String? = null,
     amount: String? = null,
+    /** Replaces what TalkBack reads from the row's texts ("Remove label Kids", where the title is only "Kids"). */
+    accessibilityLabel: String? = null,
 ) {
     val c = QsTheme.colors
     val large = isLargeFontScale()
@@ -155,7 +200,7 @@ fun NavigationRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-            .semantics(mergeDescendants = true) {}
+            .semantics(mergeDescendants = true) { if (accessibilityLabel != null) contentDescription = accessibilityLabel }
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

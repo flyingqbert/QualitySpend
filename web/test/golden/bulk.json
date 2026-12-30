@@ -164,8 +164,8 @@
     },
     {
       "n": 1000,
-      "selectShown": "Select all 1000 shown",
-      "selected": "1000 selected",
+      "selectShown": "Select all 1,000 shown",
+      "selected": "1,000 selected",
       "selectAllMatching": "Select all 1,000 matching",
       "allMatchingSelected": "All 1,000 matching selected",
       "tooManyMatching": "1,000 match. Narrow the filters to change up to 1,000 at once.",
@@ -180,8 +180,8 @@
     },
     {
       "n": 1001,
-      "selectShown": "Select all 1001 shown",
-      "selected": "1001 selected",
+      "selectShown": "Select all 1,001 shown",
+      "selected": "1,001 selected",
       "selectAllMatching": "Select all 1,001 matching",
       "allMatchingSelected": "All 1,001 matching selected",
       "tooManyMatching": "1,001 match. Narrow the filters to change up to 1,000 at once.",
@@ -196,8 +196,8 @@
     },
     {
       "n": 1214,
-      "selectShown": "Select all 1214 shown",
-      "selected": "1214 selected",
+      "selectShown": "Select all 1,214 shown",
+      "selected": "1,214 selected",
       "selectAllMatching": "Select all 1,214 matching",
       "allMatchingSelected": "All 1,214 matching selected",
       "tooManyMatching": "1,214 match. Narrow the filters to change up to 1,000 at once.",
@@ -212,8 +212,8 @@
     },
     {
       "n": 12345,
-      "selectShown": "Select all 12345 shown",
-      "selected": "12345 selected",
+      "selectShown": "Select all 12,345 shown",
+      "selected": "12,345 selected",
       "selectAllMatching": "Select all 12,345 matching",
       "allMatchingSelected": "All 12,345 matching selected",
       "tooManyMatching": "12,345 match. Narrow the filters to change up to 1,000 at once.",
@@ -569,7 +569,7 @@
       "selected": 1000,
       "needReview": 1000,
       "splits": 0,
-      "text": "1000 selected. Marks 1,000 reviewed."
+      "text": "1,000 selected. Marks 1,000 reviewed."
     }
   ],
   "undone": [

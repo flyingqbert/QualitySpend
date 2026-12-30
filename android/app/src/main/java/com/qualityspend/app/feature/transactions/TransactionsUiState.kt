@@ -2,6 +2,7 @@ package com.qualityspend.app.feature.transactions
 
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
+import com.qualityspend.app.feature.categories.CategoryForm
 import com.qualityspend.app.feature.categories.CategoryOption
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.shared.display.groupByDay
@@ -19,8 +20,22 @@ import com.qualityspend.shared.display.nameLookup
 import com.qualityspend.shared.display.toRowModel
 import com.qualityspend.shared.display.TxnFilters
 import com.qualityspend.shared.display.TxnView
+import com.qualityspend.shared.display.MatchingCount
+import com.qualityspend.shared.display.SelectionView
+import com.qualityspend.shared.display.TransactionSelection
+import com.qualityspend.shared.display.view
+import com.qualityspend.shared.repo.BulkChange
 
 enum class FilterSheet { Category, Account, Date }
+
+/** What's open over the list while selecting. */
+@Immutable
+sealed interface BulkSheet {
+    data object Category : BulkSheet
+    data object Labels : BulkSheet
+    data class NewCategory(val form: CategoryForm = CategoryForm(noBudget = true)) : BulkSheet
+    data class NewLabel(val text: String = "", val saving: Boolean = false) : BulkSheet
+}
 
 typealias DayGroupModel = com.qualityspend.shared.display.TransactionDayRows
 
@@ -66,8 +81,18 @@ data class TransactionsUiState(
     /** (account id or null for "Any", name, selected) */
     val accountOptions: List<PickerOption<String?>> = emptyList(),
     val message: UiMessage? = null,
+    /** Selecting several (design/multi-select/plan.md); null = not. The screen draws [selecting]. */
+    val selection: TransactionSelection? = null,
+    /** How many the server says match, for "Select all 214 matching". */
+    val matching: MatchingCount? = null,
+    val selecting: SelectionView? = null,
+    val bulkSheet: BulkSheet? = null,
+    /** Set category's list: active categories in display order, none checked. */
+    val bulkCategories: List<CategoryOption> = emptyList(),
 ) {
     val isEmpty: Boolean get() = !loading && error == null && groups.isEmpty()
+    /** Select shows only over rows. */
+    val canSelect: Boolean get() = !loading && error == null && groups.isNotEmpty()
 }
 
 sealed interface TransactionsAction {
@@ -87,11 +112,29 @@ sealed interface TransactionsAction {
     data object Retry : TransactionsAction
     data object MessageShown : TransactionsAction
     data class Undo(val token: Any) : TransactionsAction
+
+    // ---- Selecting several ----
+    /** Select (no [id]), or a long press on a row, which ticks it. */
+    data class StartSelecting(val id: String? = null) : TransactionsAction
+    data class ToggleRow(val id: String) : TransactionsAction
+    /** The select-all button, whatever it offers now (all shown, all matching, clear). */
+    data object SelectAll : TransactionsAction
+    data object CancelSelecting : TransactionsAction
+    data class OpenBulkSheet(val sheet: BulkSheet) : TransactionsAction
+    data object CloseBulkSheet : TransactionsAction
+    /** A tap on a category or label: applies at once and ends selecting. */
+    data class ApplyBulk(val change: BulkChange) : TransactionsAction
+    data class EditNewCategory(val form: CategoryForm) : TransactionsAction
+    /** Creates it, then files the selected ones under it. */
+    data object SaveNewCategory : TransactionsAction
+    data class NewLabelText(val text: String) : TransactionsAction
+    /** Creates it, then adds it to the selected ones. */
+    data object SaveNewLabel : TransactionsAction
 }
 
 data class UndoMarkReviewed(val id: String)
 
-/** Pure mapper. */
+/** Pure mapper. [listFilters]: the filters [paged] is the list of (ticks belong to a list's own filters). */
 fun transactionsUiState(
     paged: PagedState,
     categories: List<Category>,
@@ -100,12 +143,15 @@ fun transactionsUiState(
     reviewCount: Int,
     today: LocalDate,
     local: TransactionsUiState = TransactionsUiState(),
+    listFilters: TxnFilters = local.filters,
 ): TransactionsUiState {
     val f = local.filters
     val names = categories.nameLookup()
     val labelNames = labels.associate { it.id to it.name }
     val anyCategory = CategoryOption(null, "", selected = f.categoryId == null)
     return local.copy(
+        selecting = local.selection?.view(listFilters, paged, local.matching, labels),
+        bulkCategories = if (local.selection == null) emptyList() else categoryOptions(categories, selectedId = null),
         reviewCount = reviewCount,
         categoryFilterName = f.categoryId?.let { names(it.takeUnless { id -> id == Category.UNCATEGORIZED_ID }) },
         accountFilterName = f.accountId?.let { id -> accounts.firstOrNull { it.id == id }?.displayName },

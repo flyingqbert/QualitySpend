@@ -13,7 +13,7 @@
     <string name="txns_filter_category_sheet">Filter by category</string>
     <string name="txns_filter_account_sheet">Filter by account</string>
     <string name="txns_any_account">Any account</string>
-    <string name="txns_review_intro">New or uncategorized. Open one to confirm its category (the next one opens after it), or swipe left to mark it reviewed.</string>
+    <string name="txns_review_intro">New or uncategorized. Open one to confirm its category (the next one opens after it), swipe left to mark it reviewed, or tap Select to file several at once.</string>
     <string name="txns_swipe_reviewed">Mark reviewed</string>
     <string name="txns_marked_reviewed">%1$s marked reviewed.</string>
     <string name="txns_empty_title">No transactions match</string>

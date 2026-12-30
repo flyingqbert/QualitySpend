@@ -38,10 +38,11 @@ fun UiText.asString(): String = resolve(LocalContext.current)
 
 /**
  * A one-off snackbar. [undo] is an opaque token the screen hands back to its ViewModel when the
- * person taps "Undo"; null shows no action.
+ * person taps "Undo"; null shows no action. [until] returns when the message no longer holds (a bulk change's Undo, once a
+ * newer edit would be wiped by it): the snackbar goes away then, whatever screen is showing.
  */
 @Immutable
-data class UiMessage(val text: UiText, val undo: Any? = null) {
+data class UiMessage(val text: UiText, val undo: Any? = null, val until: (suspend () -> Unit)? = null) {
     companion object {
         fun error(message: String) = UiMessage(UiText.Plain(message))
         /** A failed edit (rolled back): "Changes weren't saved"-style text. */

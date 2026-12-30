@@ -9,10 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.qualityspend.app.R
-import com.qualityspend.app.feature.categories.CategoryFormFields
 import com.qualityspend.app.feature.categories.CategoryPickerList
 import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.feature.common.NewCategorySheet
 import com.qualityspend.app.feature.common.NewLabelSheet
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.PickerList
@@ -82,31 +82,14 @@ fun AllCategoriesSheet(state: TransactionDetailUiState, onAction: (TransactionDe
 @Composable
 fun NewCategorySheet(state: TransactionDetailUiState, onAction: (TransactionDetailAction) -> Unit, asSheet: Boolean = true) {
     val form = state.newCategory ?: return
-    FeatureSheet(
-        title = stringResource(R.string.detail_new_category_title),
+    NewCategorySheet(
+        form,
+        onChange = { onAction(TransactionDetailAction.EditNewCategory(it)) },
+        onSave = { onAction(TransactionDetailAction.SaveNewCategory) },
         onDismiss = { onAction(TransactionDetailAction.DismissNewCategory) },
+        onUseExisting = { onAction(TransactionDetailAction.PickCategory(it)) },
         asSheet = asSheet,
-        footer = {
-            QsPrimaryButton(
-                stringResource(R.string.categories_create_and_assign),
-                onClick = { onAction(TransactionDetailAction.SaveNewCategory) },
-                loading = form.saving,
-                enabled = form.canSubmit,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-    ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            CategoryFormFields(
-                form,
-                onChange = { onAction(TransactionDetailAction.EditNewCategory(it)) },
-                onSubmit = { onAction(TransactionDetailAction.SaveNewCategory) },
-                autoFocusName = asSheet,
-                // "Use Groceries": file this transaction under the existing category instead.
-                onUseExisting = { onAction(TransactionDetailAction.PickCategory(it.id)) },
-            )
-        }
-    }
+    )
 }
 
 @Composable

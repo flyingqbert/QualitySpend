@@ -27,9 +27,9 @@ const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g
 /** "Select Chipotle, $23.85". */
 export const bulkSelectLabel = (merchant: string, amountCents: number): string => `Select ${merchant}, ${formatMoney(amountCents)}`;
 /** "Select all 12 shown". */
-export const bulkSelectShown = (shown: number): string => `Select all ${shown} shown`;
+export const bulkSelectShown = (shown: number): string => `Select all ${grouped(shown)} shown`;
 /** "3 selected". */
-export const bulkSelectedCount = (count: number): string => `${count} selected`;
+export const bulkSelectedCount = (count: number): string => `${grouped(count)} selected`;
 /** Up to three amounts ("$86.42 · $212.63 · $41.07"); null for none or more. */
 export const bulkSelectedAmounts = (cents: readonly number[]): string | null =>
   cents.length === 0 || cents.length > 3 ? null : cents.map(formatMoney).join(" · ");
