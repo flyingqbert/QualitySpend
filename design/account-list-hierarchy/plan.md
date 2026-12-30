@@ -1,6 +1,6 @@
 # Account list hierarchy: design plan (rev 3)
 
-Status: Matt chose option B (Dec 30, 2026). Rev 3, passed the design council (SE 9, UX 9.5, Arch 9). Android and web built; iOS in review. Mockups: `design/account-list-hierarchy/mockups.html` (1px = 1dp).
+Status: Matt chose option B (Dec 30, 2026). Rev 3, passed the design council (SE 9, UX 9.5, Arch 9). Built on Android, web and iOS (Dec 30, 2026); not deployed. Mockups: `design/account-list-hierarchy/mockups.html` (1px = 1dp).
 Scope: Accounts › "Accounts in QualitySpend" on Android, iOS and web. Replaces the header styling in
 `design/account-group-headers/plan.md`, which shipped on Android and web and proved too subtle.
 

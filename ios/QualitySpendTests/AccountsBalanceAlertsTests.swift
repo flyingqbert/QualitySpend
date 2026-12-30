@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @preconcurrency import Shared
 @testable import QualitySpend
@@ -86,6 +87,40 @@ final class AccountsBalanceAlertsTests: XCTestCase {
         XCTAssertNil(m.state.settings, "never a sheet")
         m.accountRevealed()
         XCTAssertNil(m.state.revealAccountId)
+    }
+
+    /// The real screen: an account in a closed group's card is laid out and scrolled to, past one in an earlier card.
+    func testTheScreenScrollsToAnAccountInAClosedGroupsCard() async throws {
+        struct Host: View {
+            let model: AccountsModel
+            var body: some View { AccountsContent(state: model.state, actions: AccountsActions(model, navigate: { _ in })) }
+        }
+        func offset(revealing id: String) async throws -> CGFloat {
+            app.prefs.collapsedAccountGroups = Set(AccountGroup.allCases.map(\.key))
+            let m = try await model()
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 400)
+            let host = UIHostingController(rootView: Host(model: m).environment(app))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            host.view.layoutIfNeeded()
+            func lists(_ v: UIView) -> [UIScrollView] { v.subviews.flatMap { ($0 as? UIScrollView).map { [$0] } ?? lists($0) } }
+            let list = try XCTUnwrap(lists(host.view).first)
+            let closed = list.contentSize.height
+            let top = list.contentOffset.y
+            m.revealFromNotification(id)
+            try await waitUntil { m.state.revealAccountId == id }
+            try await waitUntil { m.state.revealAccountId == nil }
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertGreaterThan(list.contentSize.height, closed + 40, "its group opened")
+            return list.contentOffset.y - top
+        }
+        let first = try await offset(revealing: visa)
+        let second = try await offset(revealing: checking)
+        XCTAssertGreaterThan(first, 0)
+        XCTAssertGreaterThan(second, first, "a later card is further down")
     }
 
     func testAGoneAccountJustSaysSo() async throws {

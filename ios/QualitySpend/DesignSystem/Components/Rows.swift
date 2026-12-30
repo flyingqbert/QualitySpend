@@ -457,31 +457,41 @@ struct ExpandableRow<Leading: View, Content: View>: View {
     var trailing: String? = nil
     let expanded: Bool
     let onToggle: () -> Void
-    /// A group heading inside a card (account groups): smaller title, no side padding of its own.
+    /// The heading of a group of rows (account groups): the top row of its own `QsListCard`, 52pt, Space Grotesk title,
+    /// caption count (under the title at accessibility sizes). It draws no line: the caller puts a full-width
+    /// `QsDivider` above every row in `content`. Related group cards sit 12 apart under a title on the ground.
     var groupHeading = false
     var leadingInset: CGFloat = QsSpacing.l
     var accessibilityLabel: String? = nil
     @ViewBuilder var leading: Leading
     @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Half a group title's capital height: centers the chevron on the title's first line.
+    @ScaledMetric(relativeTo: .subheadline) private var halfCapHeight: CGFloat = 5.25
 
     var body: some View {
+        let stacked = groupHeading && typeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
-                HStack(spacing: QsSpacing.m) {
+                HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: QsSpacing.m) {
                     if let icon { QsIconView(icon).foregroundStyle(QsColors.muted) }
                     leading
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).qsStyle(groupHeading ? QsType.labelStrong : QsType.bodyMedium).foregroundStyle(QsColors.ink)
+                        Text(title).qsStyle(groupHeading ? QsType.groupTitle : QsType.bodyMedium).foregroundStyle(QsColors.ink)
                         if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                        if stacked, let trailing { Text(trailing).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
+                    if !stacked, let trailing {
+                        Text(trailing).qsStyle(groupHeading ? QsType.caption : QsType.body).foregroundStyle(QsColors.muted)
+                    }
                     QsIconView(expanded ? .chevronUp : .chevronDown, size: 18).foregroundStyle(QsColors.muted)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + halfCapHeight }
                 }
                 .padding(.leading, leadingInset)
-                .padding(.trailing, groupHeading ? QsSpacing.xs : QsSpacing.l)
+                .padding(.trailing, groupHeading ? QsSpacing.m : QsSpacing.l)
                 .padding(.vertical, QsSpacing.s)
-                .frame(minHeight: QsSpacing.touchTarget)
+                .frame(minHeight: groupHeading ? 52 : QsSpacing.touchTarget)
                 .contentShape(Rectangle())
             }
             .buttonStyle(QsPressStyle())

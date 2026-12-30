@@ -10,11 +10,11 @@ final class AccountsSnapshotTests: XCTestCase {
 
     override func tearDown() async throws { run?.cancel() }
 
-    private func model(_ app: AppContainer) async throws -> AccountsModel {
+    private func model(_ app: AppContainer, owner: Bool = true) async throws -> AccountsModel {
         let m = AccountsModel(app: app)
         run = Task { await m.run() }
         let end = Date().addingTimeInterval(3)
-        while m.state.rows?.activeAccounts.isEmpty != false || m.state.devices == nil || !m.state.canEditAccountSettings || m.state.familyPeople == nil {
+        while m.state.rows?.activeAccounts.isEmpty != false || m.state.devices == nil || m.state.canEditAccountSettings != owner || m.state.familyPeople == nil {
             if Date() > end { XCTFail("timed out"); break }
             try await Task.sleep(for: .milliseconds(20))
         }
@@ -71,6 +71,32 @@ final class AccountsSnapshotTests: XCTestCase {
         let app = oneBank()
         let m = try await model(app)
         snap(AccountsContent(state: m.state, actions: .init()).environment(app), named: "accounts_one_bank")
+    }
+
+    /// Account groups, a card each, at full height: checking and savings closed, 529 plans open with a line between its two.
+    func testAccountsGroups() async throws {
+        let app = groups(closed: .checkingAndSavings)
+        let m = try await model(app)
+        XCTAssertEqual(m.state.rows?.accountGroups?.map(\.expanded), [true, false, true])
+        snap(AccountsContent(state: m.state, actions: .init()).environment(app), named: "accounts_groups", fullScreen: false)
+    }
+
+    /// A family member: no Manage or Link, no chevron on rows they can't open, the last group closed, then the owner note.
+    func testAccountsGroupsMember() async throws {
+        let app = groups(closed: .plans529) { $0.memberFamily }
+        let m = try await model(app, owner: false)
+        XCTAssertTrue(m.state.isMember)
+        XCTAssertEqual(m.state.rows?.accountGroups?.map(\.expanded), [true, true, false])
+        snap(AccountsContent(state: m.state, actions: .init()).environment(app), named: "accounts_groups_member", fullScreen: false, looks: [.light, .dark])
+    }
+
+    private func groups(closed: AccountGroup, _ family: ((FakeQualitySpendData) -> Family)? = nil) -> AppContainer {
+        let data = FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: true, include529Example: true, includeRetirementExample: false, thisDevice: .ios)
+        let backend = FakeBackend(data: data)
+        if let family { backend.setFamily(f: family(data)) }
+        let app = AppContainer.fake(backend: backend)
+        app.prefs.collapsedAccountGroups = [closed.key]
+        return app
     }
 
     func testAccountsHiddenWithAPeek() async throws {

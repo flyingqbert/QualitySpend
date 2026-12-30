@@ -214,8 +214,10 @@ struct AccountsContent: View {
                 QsTopBar(title: "Accounts")
                 VStack(spacing: QsSpacing.m) {
                     banks
-                    if state.canManageBanks && !state.loading && state.error == nil && !state.connections.isEmpty { linkAnother }
+                    // 24 below the accounts section, whatever follows it: Link another account, or a member's Settings.
+                    if hasBanks && state.canManageBanks { linkAnother.padding(.top, QsSpacing.m) }
                     SettingsCard(state: state, actions: actions, notificationsTrailing: notificationsTrailing, devOptionsRow: devOptionsRow)
+                        .padding(.top, hasBanks && !state.canManageBanks ? QsSpacing.m : 0)
                     QsListCard {
                         NavigationRow(title: "Delete account", icon: .trash, showChevron: false, destructive: true, action: actions.openDelete)
                     }
@@ -230,6 +232,9 @@ struct AccountsContent: View {
         .qsScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
     }
+
+    /// The banks and accounts show (not loading, failed or empty).
+    private var hasBanks: Bool { !state.loading && state.error == nil && !state.connections.isEmpty }
 
     @ViewBuilder private var banks: some View {
         if state.loading {
@@ -256,7 +261,8 @@ struct AccountsContent: View {
                     QsCard { ConnectionCardContent(card: card, state: state, actions: actions) }
                 }
             }
-            AccountsInAppCard(state: state, actions: actions, focus: $focusedAccount)
+            // The section's title floats on the ground: 24 above it, 12 inside.
+            AccountsInAppSection(state: state, actions: actions, focus: $focusedAccount).padding(.top, QsSpacing.m)
             if state.isMember {
                 InfoNote(text: "\(state.ownerName) manages the family's banks and account settings.", icon: .info)
             }
@@ -364,45 +370,46 @@ struct ConnectionCardContent: View {
 
 // MARK: Accounts in QualitySpend
 
-private struct AccountsInAppCard: View {
+/// The title on the ground, one card per group (its header is the card's top row), then Manage. One kind of account:
+/// a single card without a header.
+private struct AccountsInAppSection: View {
     let state: AccountsUiState
     let actions: AccountsActions
     /// A balance alert's account row takes VoiceOver focus.
     var focus: AccessibilityFocusState<String?>.Binding
 
     var body: some View {
-        QsListCard {
+        VStack(alignment: .leading, spacing: QsSpacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Accounts in QualitySpend").qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink).accessibilityAddTraits(.isHeader)
                 Text(state.activeSummary).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
             }
-            .padding(.horizontal, QsSpacing.l).padding(.top, QsSpacing.l).padding(.bottom, QsSpacing.s)
+            .padding(.horizontal, QsSpacing.xs)
             if let groups = state.rows?.accountGroups {
                 ForEach(groups, id: \.key) { group in
-                    QsDivider()
-                    ExpandableRow(
-                        title: group.title, trailing: group.countText, expanded: group.expanded, onToggle: { actions.toggleGroup(group.key) },
-                        groupHeading: true
-                    ) {
-                        rows(group.rows)
+                    QsListCard {
+                        ExpandableRow(
+                            title: group.title, trailing: group.countText, expanded: group.expanded, onToggle: { actions.toggleGroup(group.key) },
+                            groupHeading: true
+                        ) {
+                            rows(group.rows, underHeader: true)
+                        }
                     }
                 }
-            } else {
-                QsDivider()
-                rows(state.rows?.activeAccounts ?? [])
+            } else if let accounts = state.rows?.activeAccounts, !accounts.isEmpty {
+                QsListCard { rows(accounts, underHeader: false) }
             }
             if state.canEditAccountSettings {
-                QsDivider()
                 QsSecondaryButton(text: state.manageLabel, icon: .settings, size: .small, action: actions.openManage)
-                    .padding(QsSpacing.l)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func rows(_ list: [Hideable<AccountBalanceDisplay>]) -> some View {
+    /// A full-width line above every account that isn't the first thing in its card.
+    @ViewBuilder private func rows(_ list: [Hideable<AccountBalanceDisplay>], underHeader: Bool) -> some View {
         ForEach(Array(list.enumerated()), id: \.element.value?.id) { i, item in
-            if i > 0 { QsDivider(inset: QsSpacing.l) }
+            if underHeader || i > 0 { QsDivider() }
             if let value = item.value {
                 AccountBalanceRow(
                     row: value, hidden: item.hidden, peekable: item.peekable,

@@ -106,6 +106,13 @@ the sheet is open, else toasts. The note's Turn on saves the person's switch and
 for the OS permission once (`NotificationsModel.switchTurnedOnElsewhere`). A balance alert's tap opens Accounts scrolled to
 the row with VoiceOver focus (`AccountsRequest.accountId`), never a sheet. Samples: `dev/push/credit_limit.apns`, `low_balance.apns`.
 
+## Accounts in QualitySpend: a card per group
+
+`design/account-list-hierarchy/plan.md` (option B). `AccountsInAppSection` is a title on the ground, one `QsListCard` per
+group 12 apart, then Manage; `AccountsContent` adds the 24 above and below the section. A group's header is `ExpandableRow(groupHeading: true)`,
+the top row of its card (52pt; at accessibility sizes the count goes under the title). It draws no line: the caller puts a
+full-width `QsDivider` above every row under it. One kind of account is one card without a header.
+
 ## Getting started and Developer options (W3)
 
 `design/onboarding/plan.md` over shared `WelcomeGuide.kt`, `ShellSheetOrder`, `DevOptionsUnlock` and `markGuideSeen`.
