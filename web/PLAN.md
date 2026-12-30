@@ -149,16 +149,18 @@ Components (`web/src/ui/`), named after their Compose twins: `Button` (primary/s
 bottom sheet by breakpoint, one API), `ConfirmDialog` (`destructive`), `Toast` (Undo), `InlineErrorBanner`,
 `ErrorState`, `EmptyState`, `CaughtUpState`, `Skeleton`, `OverByText`, `ConnectionStatusText`, `Kbd`, and web-only
 `DataTable`, `BulkBar`, `SplitPane`, `SideNav`, `ShortcutHelp`. Icons: `QsIcons` exported to SVG (`currentColor`).
-`NavigationRow heading={3}` (only with `expanded`) is a **group heading inside a card** (Accounts' "Cards and loans";
-design/account-group-headers): `<h3>` around the button (WAI-ARIA accordion), Space Grotesk 600 at `--t-group` / `--lh-group` (15 / 1.3),
-min-height `--group-row-min-h` (3.25rem, 52) with `--s-4` above; at large text the trailing count moves under the title, and 8px goes below it then or when the title wraps. Group headings sit inside a card and
-are never its title (card titles stay the Section `h2`); a hairline above each header and between rows, never between
-a header and its first row. Twin of Android's `ExpandableNavigationRow(groupHeading = true)`.
+`NavigationRow heading={3}` (only with `expanded`) is a **group heading: the top row of its own `ListCard`** (Accounts'
+"Cards and loans"; design/account-list-hierarchy): `<h3>` around the button (WAI-ARIA accordion), Space Grotesk 600 at
+`--t-group` / `--lh-group` (15 / 1.3), min-height `--group-row-min-h` (3.25rem, 52) with 8px above and below; at large text the
+trailing count moves under the title. The `ListCard` draws the hairline under an open header; the rows' list draws the ones
+between rows (`.balanceList > li + li`). Related group cards sit 12px apart on the ground under the Section `h2` and its
+optional `description` caption ("5 of 5 accounts active"). Twin of Android's `ExpandableNavigationRow(groupHeading = true)`.
 Overlays (`Sheet`, `ConfirmDialog`, any new Radix layer) must ignore outside interaction on toasts: `onInteractOutside`
 calls `isToastTarget` (Toast.tsx, `[data-toast]`) and prevents the dismiss, so Undo never closes what it undoes.
 
 Accessibility rules (each enforced by a test in §8):
-- Focus: `:focus-visible` ring 2px `--accent`, 2px offset, on every interactive element.
+- Focus: `:focus-visible` ring 2px `--accent`, 2px offset, on every interactive element. Full-width buttons in a `ListCard`
+  (which clips) draw it 2px inside; group headers and account rows also round it to `--r-card`, so no corner cuts it.
 - Landmarks: `nav`, `main`, `aside` ("Transaction details"); skip link; one `h1`; card titles `h2`.
 - Lists: transaction lists and the review queue are `ul`/`li` with **roving tabindex** (arrows/`J`/`K` move, `Enter`
   opens) and `aria-current="true"` on the open row; not `role="listbox"`. Tables are real `<table>`s, sortable

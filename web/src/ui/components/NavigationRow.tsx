@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from "react";
+import { type MouseEventHandler, type ReactNode } from "react";
 import { Icon, type IconName } from "../icons/Icon";
 import { Kbd } from "./Kbd";
 import { useLargeText } from "./useSize";
@@ -55,9 +55,9 @@ export type NavigationRowProps = NavigationRowBase &
         expanded?: boolean;
         controls?: string;
         /**
-         * With [expanded]: a group heading inside a card (Accounts' "Cards and loans"), never the card's title. Wraps the
-         * button in `<hN>` (WAI-ARIA accordion), draws the title in Space Grotesk 600 at 14 with space above, and at
-         * large text moves [trailing] under the title. Twin of ExpandableNavigationRow(groupHeading = true).
+         * With [expanded]: a group heading (Accounts' "Cards and loans"), the top row of its own ListCard, which draws the
+         * line under it while open. Wraps the button in `<hN>` (WAI-ARIA accordion), draws the title in Space Grotesk 600
+         * at 15, and at large text moves [trailing] under the title. Twin of ExpandableNavigationRow(groupHeading = true).
          */
         heading?: 2 | 3 | 4 | 5 | 6;
       }
@@ -80,7 +80,6 @@ export function NavigationRow(props: NavigationRowProps) {
   const probe = Boolean(supporting) || heading !== undefined || amount !== undefined;
   const stackTrailing = heading !== undefined && large && Boolean(trailing);
   const stackAmount = amount !== undefined && large;
-  const { titleRef, wraps } = useTitleWraps(heading !== undefined);
   const classes = [
     styles.row,
     tone,
@@ -89,7 +88,6 @@ export function NavigationRow(props: NavigationRowProps) {
     amount !== undefined ? styles.withAmount : null,
     heading !== undefined ? styles.groupHeading : null,
     (supporting || stackTrailing) && large ? styles.topAligned : null,
-    stackTrailing || wraps ? styles.padEnd : null,
     className,
   ]
     .filter(Boolean)
@@ -105,9 +103,7 @@ export function NavigationRow(props: NavigationRowProps) {
         <Icon name={icon} size={20} className={styles.icon} />
       ) : null}
       <span className={styles.text}>
-        <span ref={titleRef} className={styles.title}>
-          {title}
-        </span>
+        <span className={styles.title}>{title}</span>
         {supporting ? <span className={styles.supporting}>{supporting}</span> : subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
         {stackTrailing ? <span className={styles.trailing}>{trailing}</span> : null}
         {stackAmount ? <span className={`${styles.amount} ${styles.amountStacked} num`}>{amount}</span> : null}
@@ -137,24 +133,4 @@ export function NavigationRow(props: NavigationRowProps) {
   if (heading === undefined) return button;
   const H = `h${heading}` as const;
   return <H className={styles.headingWrap}>{button}</H>;
-}
-
-/** A group heading's title that wraps (a narrow card) gets bottom padding, as Android's groupHeading does. */
-function useTitleWraps(enabled: boolean) {
-  const titleRef = useRef<HTMLSpanElement>(null);
-  const [wraps, setWraps] = useState(false);
-  useEffect(() => {
-    const el = titleRef.current;
-    if (!enabled || !el) return;
-    const read = () => {
-      const line = parseFloat(getComputedStyle(el).lineHeight);
-      setWraps(line > 0 && el.getBoundingClientRect().height > line * 1.5);
-    };
-    read();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [enabled]);
-  return { titleRef, wraps };
 }

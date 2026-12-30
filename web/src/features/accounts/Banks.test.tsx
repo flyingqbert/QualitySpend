@@ -5,7 +5,9 @@ import createClient from "openapi-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import connections from "../../../test/fixtures/connections.json";
 import family from "../../../test/fixtures/family-solo.json";
+import familyMember from "../../../test/fixtures/family-member.json";
 import me from "../../../test/fixtures/me.json";
+import meMember from "../../../test/fixtures/me-member.json";
 import golden from "../../../test/golden/accounts.json";
 import type { Api, ApiPaths } from "@/api/client";
 import { ToastProvider } from "@/ui";
@@ -20,7 +22,7 @@ const holder = vi.hoisted(() => ({ api: null as unknown as Api }));
 vi.mock("@/auth/SessionProvider", () => ({ useApi: () => holder.api }));
 vi.mock("@/features/plaid/PlaidLinkProvider", () => ({ usePlaidLink: () => ({ link: vi.fn(), fix: vi.fn(), preparing: null }), isPreparing: () => false }));
 
-function setup() {
+function setup({ list = connections as unknown[], member = false } = {}) {
   holder.api = createClient<ApiPaths>({
     baseUrl: "http://api.test",
     Request: class extends Request {
@@ -30,7 +32,7 @@ function setup() {
     },
     fetch: async (req) => {
       const path = new URL(req.url).pathname;
-      const body = path === "/v1/connections" ? connections : path === "/v1/me" ? me : path === "/v1/family" ? family : null;
+      const body = path === "/v1/connections" ? list : path === "/v1/me" ? (member ? meMember : me) : path === "/v1/family" ? (member ? familyMember : family) : null;
       return new Response(JSON.stringify(body ?? { code: "not_found", message: "Not found", field: null }), {
         status: body ? 200 : 404,
         headers: { "content-type": "application/json" },
@@ -118,7 +120,7 @@ describe("account groups", () => {
     expect(cards).toHaveTextContent("1 account");
     expect(cards.compareDocumentPosition(bank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Cards and loans" })).getByRole("button", { name: visa.accessibilityLabel })).toBeVisible();
-    // Each group header is an h3 under the card's h2 (accordion: heading > button).
+    // Each group header is an h3 under the section's h2 (accordion: heading > button).
     expect(screen.getByRole("heading", { level: 3, name: /Cards and loans/ })).toContainElement(cards);
   });
 
@@ -139,5 +141,37 @@ describe("account groups", () => {
     localStorage.setItem("accounts_collapsed_groups", JSON.stringify(["checking_savings"]));
     setup();
     expect(await screen.findByRole("button", { name: /Checking and savings/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  const region = () => screen.findByRole("region", { name: "Accounts in QualitySpend" });
+
+  it("the active line is in the section, right after its title, before the groups; Manage comes last", async () => {
+    setup();
+    const section = await region();
+    const title = within(section).getByRole("heading", { level: 2, name: "Accounts in QualitySpend" });
+    const active = within(section).getByText("2 of 2 accounts active");
+    expect(title.nextElementSibling).toBe(active);
+    const cards = within(section).getByRole("button", { name: /Cards and loans/ });
+    const bank = within(section).getByRole("button", { name: checking.accessibilityLabel });
+    const manage = await within(section).findByRole("button", { name: /^Manage Plaid accounts/ });
+    expect(active.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bank.compareDocumentPosition(manage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("a member's section has the groups but no Manage", async () => {
+    setup({ member: true });
+    expect(await screen.findByText("Matt manages the family's banks and account settings.")).toBeVisible();
+    const section = await region();
+    expect(within(section).getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    expect(within(section).queryByRole("button", { name: /^Manage Plaid accounts/ })).toBeNull();
+  });
+
+  it("one kind of account: one list, no group headings", async () => {
+    setup({ list: connections.filter((c) => c.id === "item-bcu") });
+    const section = await region();
+    expect(within(section).getByText("1 of 1 account active")).toBeVisible();
+    expect(within(section).getAllByRole("list")).toHaveLength(1);
+    expect(within(section).queryByRole("heading", { level: 3 })).toBeNull();
+    expect(within(section).getByRole("button", { name: visa.accessibilityLabel })).toBeVisible();
   });
 });

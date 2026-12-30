@@ -14,6 +14,9 @@
   color: var(--muted);
   margin: 0 0 var(--s-1);
 }
+/* The title with a description under it: the same 12px down to the first card. */
+.sectionHeader { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--s-1); }
+.sectionHeader .sectionTitle { margin: 0; }
 .bodyText { margin: 0; font-size: var(--t-body); line-height: 1.45; }
 .caption { margin: 0; font-size: var(--t-caption); color: var(--muted); line-height: 1.4; }
 .mutedText { color: var(--muted); }
@@ -54,25 +57,20 @@
 .warningTile { background: var(--warning-soft); color: var(--warning); }
 
 /* ---------- Accounts in QualitySpend ---------- */
-.inApp { container-type: inline-size; }
-.summary { margin: 0 0 var(--s-3); font-size: var(--t-label); font-weight: 500; }
-.balanceList { list-style: none; margin: 0 0 var(--s-3); padding: 0; border-top: 1px solid var(--hairline); }
-.balanceList > li { border-bottom: 1px solid var(--hairline); }
-/* Account groups: a header row per group (opens and closes it in place); its rows keep the card's full width.
-   Lines: one under the summary, one closing each group (open or not), one between rows; none under a header. */
-.groups { margin: 0 0 var(--s-3); border-top: 1px solid var(--hairline); }
-.group { border-bottom: 1px solid var(--hairline); }
-.groupHeader { padding-inline: 0 var(--s-1); }
-.balanceList.groupList { margin: 0; border-top: 0; }
-.balanceList.groupList > li { border-bottom: 0; }
-.balanceList.groupList > li + li { border-top: 1px solid var(--hairline); }
+/* A card per account group (or one flat card), then Manage: 12px apart, on the ground. */
+.groups { display: flex; flex-direction: column; gap: var(--s-3); }
+/* Rows in a ListCard, which draws the line under an open header. The line between rows is drawn here, not by the card:
+   a member's row is `li.balanceRow`, whose `border: 0` could erase `.list > * + *` (same specificity). */
+.balanceList { list-style: none; margin: 0; padding: 0; }
+.balanceList > li + li { border-top: 1px solid var(--hairline); }
+/* 16px at the start, 12 at the end where the chevron or the Eye is. */
 .balanceRow {
   display: flex;
   align-items: center;
   gap: var(--s-2);
   width: 100%;
   min-height: var(--row-min-h);
-  padding: var(--s-3) 0;
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   border: 0;
   background: none;
   color: inherit;
@@ -81,8 +79,11 @@
   cursor: pointer;
 }
 .balanceRow:hover .balanceTitle { text-decoration: underline; }
+/* Inside the card, which clips: the ring is inset, and rounded so a card's corners never cut it. */
+.balanceRow:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
 /* A family member's row: the same lines, not a button (only the owner opens account settings). */
 .staticRow { cursor: default; }
+.staticRow:not(.peekRow) { padding-inline-end: var(--s-4); }
 .staticRow:hover .balanceTitle { text-decoration: none; }
 .staticMain { display: flex; flex: 1; min-width: 0; }
 .balanceMain { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
@@ -155,8 +156,8 @@
    top of that gap, so a tap on it never opens the settings and a tap anywhere else does. */
 .peekRow { position: relative; }
 .eyeSpace { flex: none; width: 3rem; }
-.rowEye { position: absolute; inset-inline-end: calc(18px + var(--s-2)); top: 50%; transform: translateY(-50%); }
-.staticRow .rowEye { inset-inline-end: 0; }
+.rowEye { position: absolute; inset-inline-end: calc(18px + var(--s-2) + var(--s-3)); top: 50%; transform: translateY(-50%); }
+.staticRow .rowEye { inset-inline-end: var(--s-3); }
 
 /* ---------- Signed-in devices: platform groups ---------- */
 /* An open group's devices and its "Sign out all N" sit inset under the header; their hairlines start at the inset. */

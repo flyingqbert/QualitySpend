@@ -93,6 +93,13 @@ for (const mode of MODES) {
       await expectNoHorizontalOverflow(page);
     });
 
+    test("account groups: a card each, two open and one closed, then Manage; matches the snapshot, axe-clean, no overflow", async ({ page }, info) => {
+      const section = await openGroups(page, mode);
+      await expectElementScreenshot(page, section, `accounts-groups-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
     test("banks summary expanded: every bank's card, re-auth first; matches the snapshot, axe-clean, no overflow", async ({ page }, info) => {
       await open(page, { ...mode, banksExpanded: true });
       const toggle = page.getByRole("button", { name: /^2 banks connected\./ });
@@ -408,6 +415,49 @@ for (const mode of MODES) {
       await expectPanelFits(panel);
     });
   });
+}
+
+// The cards clip, so a ring drawn outside or square would be cut at their corners: each shot is the focused row's card.
+for (const mode of MODES.filter((m) => m.fontScale === 1)) {
+  test(`account groups ${mode.name}: the keyboard focus ring is whole on a header, a card's last account and a closed header`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "the ring doesn't depend on the width");
+    const section = await openGroups(page, mode);
+    const shots = [
+      { name: "header", card: 0, row: section.getByRole("button", { name: /^Cards and loans/ }) },
+      { name: "last-row", card: 1, row: section.getByRole("button", { name: /^Savings ••3301/ }) },
+      { name: "closed", card: 2, row: section.getByRole("button", { name: /^529 plans/ }) },
+    ];
+    for (const { name, card, row } of shots) {
+      // Away and back with the keyboard, as a person gets there.
+      await row.focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      await expect(row).toBeFocused();
+      const group = section.locator("div:has(> h3)").nth(card);
+      await expectElementScreenshot(page, group, `accounts-groups-focus-${name}-${mode.name}.png`);
+    }
+  });
+}
+
+/** Three groups on the second bank and the card's: cards and loans (2), checking and savings (2), 529 plans (1, closed). */
+const threeGroups = (list: Conn[]): Conn[] => {
+  const [bcu, sample] = with529(null)(list) as [Conn, Conn];
+  const card = bcu.accounts[0]!;
+  const plain = { creditLimitCents: null, creditAlertLeftCents: null, availableCents: null, setAsideCents: 0, spendableCents: null, freeToSpendCents: null, breakdown: null };
+  bcu.accounts.push({ ...card, ...plain, id: "acc-auto-2210", name: "Auto loan", mask: "2210", type: "loan", subtype: "auto", balanceCents: 894_000 });
+  sample.accounts.splice(1, 0, { ...sample.accounts[0]!, ...plain, id: "acc-savings-3301", name: "Savings", mask: "3301", subtype: "savings", balanceCents: 1_250_000 });
+  return [bcu, sample];
+};
+
+/** Accounts with [threeGroups], 529 plans closed on this browser before; the section, ready for a screenshot. */
+async function openGroups(page: Page, mode: (typeof MODES)[number]) {
+  await page.addInitScript(() => localStorage.setItem("accounts_collapsed_groups", JSON.stringify(["529_plans"])));
+  await open(page, { ...mode, connections: threeGroups });
+  await loaded(page);
+  const section = page.getByRole("region", { name: "Accounts in QualitySpend" });
+  await expect(section.getByRole("button", { name: /^Cards and loans/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(section.getByRole("button", { name: /^529 plans/ })).toHaveAttribute("aria-expanded", "false");
+  return section;
 }
 
 const SAVED_529 = { growthBp: 600, monthlyContributionCents: 25_000, drawStartMonth: "2031-08", drawYears: 4 };

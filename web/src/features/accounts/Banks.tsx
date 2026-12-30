@@ -141,34 +141,34 @@ export function Banks() {
             list.map((c) => <ConnectionCard key={c.id} connection={c} now={now} canFix={caps.canManageBanks} ownerName={member ? owner : null} />)
           )}
         </Section>
-        <Section title={ACCOUNTS.inApp}>
-          <Card className={styles.inApp}>
-            <p className={styles.summary}>{accountsActiveSummary(shown, accounts.length)}</p>
+        <Section title={ACCOUNTS.inApp} description={accountsActiveSummary(shown, accounts.length)}>
+          {/* A card per group (its header is the card's top row), or one card when they're all one kind; then Manage. */}
+          <div className={styles.groups}>
             {groups ? (
-              <div className={styles.groups}>
-                {groups.map((g) => {
-                  const open = !collapsed.has(g.key);
-                  const listId = `account-group-${g.key}`;
-                  return (
-                    <div key={g.key} className={styles.group}>
-                      <NavigationRow title={g.title} trailing={g.countText} expanded={open} controls={listId} heading={3} onClick={() => toggleGroup(g.key)} className={styles.groupHeader} />
-                      <ul id={listId} hidden={!open} aria-label={g.title} className={`${styles.balanceList} ${styles.groupList}`}>
-                        {g.items.map(row)}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <ul className={styles.balanceList}>{shownAccounts.map(row)}</ul>
-            )}
+              groups.map((g) => {
+                const open = !collapsed.has(g.key);
+                const listId = `account-group-${g.key}`;
+                return (
+                  <ListCard key={g.key}>
+                    <NavigationRow title={g.title} trailing={g.countText} expanded={open} controls={listId} heading={3} onClick={() => toggleGroup(g.key)} />
+                    <ul id={listId} hidden={!open} aria-label={g.title} className={styles.balanceList}>
+                      {g.items.map(row)}
+                    </ul>
+                  </ListCard>
+                );
+              })
+            ) : shownAccounts.length > 0 ? (
+              <ListCard as="ul" className={styles.balanceList}>
+                {shownAccounts.map(row)}
+              </ListCard>
+            ) : null}
             {/* A family member: the owner picks which accounts show and sets them up. */}
             {caps.canEditAccountSettings ? (
               <Button fullWidth onClick={() => setManageOpen(true)} aria-label={accountsManageLabel(shown, accounts.length)}>
                 {ACCOUNTS.manage}
               </Button>
             ) : null}
-          </Card>
+          </div>
         </Section>
         {member ? (
           <InfoNote icon="People">{FAMILY.ownerManagesBanks(owner)}</InfoNote>

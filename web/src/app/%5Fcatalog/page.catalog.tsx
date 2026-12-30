@@ -197,15 +197,15 @@ function Catalog() {
             <NavigationRow icon="Plus" title="New category" accent showChevron={false} onClick={() => {}} />
             <NavigationRow icon="Trash" title="Delete account" destructive showChevron={false} onClick={() => setConfirm(true)} />
           </ListCard>
-          {/* Group headings inside a card (heading={3}): never the card's title; no line between a header and its rows. */}
+          {/* Group headings (heading={3}): each the top row of its own ListCard, 12px apart. */}
           <ListCard>
-            <div>
-              <NavigationRow title="Cards and loans" trailing="2 accounts" expanded heading={3} controls="catalog-group-cards" onClick={() => {}} />
-              <div id="catalog-group-cards" className={styles.groupRows}>
-                <NavigationRow title="Auto loan ••2210" trailing="$8,940.00" onClick={() => {}} />
-                <NavigationRow title="BCU Visa Signature ••4417" trailing="$412.38" onClick={() => {}} />
-              </div>
+            <NavigationRow title="Cards and loans" trailing="2 accounts" expanded heading={3} controls="catalog-group-cards" onClick={() => {}} />
+            <div id="catalog-group-cards" className={styles.groupRows}>
+              <NavigationRow title="Auto loan ••2210" trailing="$8,940.00" onClick={() => {}} />
+              <NavigationRow title="BCU Visa Signature ••4417" trailing="$412.38" onClick={() => {}} />
             </div>
+          </ListCard>
+          <ListCard>
             <NavigationRow title="Checking and savings" trailing="2 accounts" expanded={false} heading={3} onClick={() => {}} />
           </ListCard>
         </section>
