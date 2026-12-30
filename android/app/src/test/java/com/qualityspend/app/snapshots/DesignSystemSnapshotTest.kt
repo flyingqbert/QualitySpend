@@ -52,7 +52,7 @@ class DesignSystemSnapshotTest {
         }
     }
 
-    /** Group headings (groupHeading): one open, one collapsed, and a long title that wraps at 1.5× in a 280dp card. */
+    /** Group headings (groupHeading): one open, one collapsed, and a long title that wraps at 1.5×, in 280dp cards. */
     @Test fun expandableGroupHeading() {
         for (look in Look.entries) paparazzi.snap("ds_expandable_group_heading", look) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {

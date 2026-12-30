@@ -163,12 +163,13 @@ Rules:
   expands in place is `ExpandableNavigationRow`. Its optional `leading` (a tile, a muted icon) and `supporting`
   (e.g. a `ConnectionStatusText` with `label`) slots replace `icon` / `subtitle` when strings can't draw the header;
   `accessibilityLabel` + `liveRegion` give it one spoken name that's announced when it changes.
-  `groupHeading = true` makes it a **group heading inside a card** (Accounts' "Cards and loans"; design/account-group-headers):
-  title in `QsTheme.type.groupTitle` (Space Grotesk 600, 15, below the 17sp `cardTitle` card title), `heading()` semantics, min-height 52dp
-  with 16dp above the title (8dp below when the title wraps), and at 1.5× the `trailing` count moves under the
-  wrapping title. `groupHeading` exists only on `ExpandableNavigationRow` (web: `heading` only with `expanded`). Rule: group headings sit
-  inside a card and are never its title (a card title stays `bodyStrong`/`cardTitle` + `heading()`); draw a hairline
-  above each header and between rows, never between a header and its first row.
+  `groupHeading = true` makes it a **group heading** (Accounts' "Cards and loans"; design/account-list-hierarchy/plan.md):
+  title in `QsTheme.type.groupTitle` (Space Grotesk 600, 15, below the 17sp `cardTitle` of the section), `heading()` semantics, min-height 52dp
+  with 8dp above and below, and at 1.5× the `trailing` count moves under the wrapping title. `groupHeading` exists only
+  on `ExpandableNavigationRow` (web: `heading` only with `expanded`). Rule: a group heading is the **top row of its own
+  `QsListCard`**; it draws no line itself, the caller draws a full-width `QsDivider()` above every row under it (so none
+  under a collapsed one). Related group cards sit 12dp apart under a title on the ground (`cardTitle` + `heading()`, 4dp
+  in from the cards' edges), with 24dp above the title and below the section (cards: `AccountsInQualitySpendSection`; the outer 24dp: `AccountsScreen`).
 - Connected banks (2+ banks, `AccountsDisplay.banksSummary`): `feature/common/Banks.kt` has `SyncRow` (Overview's
   bank row, also the pinned re-auth rows on both screens; at 1.5× a pinned Fix moves under the text), `BanksStatusLine`
   and `OwnerFixesNote`; Accounts' per-bank body is `ConnectionCardContent` (today's card without its card).

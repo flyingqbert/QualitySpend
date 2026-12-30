@@ -5,7 +5,7 @@ import com.qualityspend.shared.display.AmountVisibility
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import com.qualityspend.app.feature.accounts.AccountsScreen
-import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
+import com.qualityspend.app.feature.accounts.AccountsInQualitySpendSection
 import androidx.compose.ui.Modifier
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.display.setAsideBreakdown
@@ -28,7 +28,7 @@ class AccountsSnapshotTest {
         }
     }
 
-    /** Balance rows, one of each kind; every row is the same height at every text size. */
+    /** Balance rows, one of each kind; each row is as tall as its own lines. */
     @Test fun balances() {
         val data = FakeQualitySpendData(includeBcuChecking = true)
         val extra = listOf(
@@ -41,7 +41,7 @@ class AccountsSnapshotTest {
         )
         for (look in Look.entries) {
             paparazzi.snap("accounts_balances", look) {
-                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp))
+                AccountsInQualitySpendSection(state, onManage = {}, modifier = Modifier.padding(16.dp))
             }
         }
     }
@@ -167,13 +167,13 @@ class AccountsSnapshotTest {
         )
         for (look in Look.entries) {
             paparazzi.snap("accounts_set_aside", look) {
-                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+                AccountsInQualitySpendSection(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
             }
         }
     }
 
-    /** Account groups: cards and loans, checking and savings open; 529 plans closed on this device. */
-    @Test fun groups() {
+    /** Cards and loans, checking and savings, 529 plans; [collapsed] are the group keys closed on this device. */
+    private fun groupsState(collapsed: Set<String>): AccountsUiState {
         val data = FakeQualitySpendData()
         val extra = listOf(
             com.qualityspend.shared.model.Account("acc-auto", "Auto loan", "2210", "loan", "auto", balance = Money(894_000)),
@@ -181,13 +181,41 @@ class AccountsSnapshotTest {
             com.qualityspend.shared.model.Account("acc-529", "Emma's 529", "8801", "investment", "529", balance = Money(1_825_000)),
         )
         val connections = data.connections.mapIndexed { i, c -> if (i == data.connections.lastIndex) c.copy(accounts = c.accounts + extra) else c }
-        val state = accountsUiState(
+        return accountsUiState(
             Loadable(connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
-            goals = data.goals, hideBalances = false, collapsedGroups = setOf("529_plans"),
+            goals = data.goals, hideBalances = false, collapsedGroups = collapsed,
         )
+    }
+
+    /** Account groups, a card each: cards and loans, checking and savings open; 529 plans closed on this device. */
+    @Test fun groups() {
+        val state = groupsState(setOf("529_plans"))
         for (look in Look.entries) {
-            paparazzi.snap("accounts_groups", look) {
-                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            // Taller at 150%, so the closed last card and Manage are in the picture.
+            paparazzi.snap("accounts_groups", look, if (look == Look.LargeFont) Phone.copy(screenHeight = 3200) else Phone) {
+                AccountsInQualitySpendSection(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            }
+        }
+    }
+
+    /** Every group closed: one card per heading, no lines, then Manage. */
+    @Test fun groupsCollapsed() {
+        val all = groupsState(emptySet()).accountGroups!!.map { it.key }.toSet()
+        val state = groupsState(all)
+        check(state.accountGroups!!.none { it.expanded })
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_groups_collapsed", look) {
+                AccountsInQualitySpendSection(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            }
+        }
+    }
+
+    /** A family member: no Manage, no chevrons on rows they can't open; the last group is closed. */
+    @Test fun groupsMember() {
+        val state = groupsState(setOf("529_plans"))
+        for (look in listOf(Look.Light, Look.Dark)) {
+            paparazzi.snap("accounts_groups_member", look) {
+                AccountsInQualitySpendSection(state, onManage = null, modifier = Modifier.padding(16.dp), onOpenAccount = {}, canOpen = { it == "acc-529" })
             }
         }
     }
@@ -203,7 +231,7 @@ class AccountsSnapshotTest {
         check(state.accountGroups == null)
         for (look in listOf(Look.Light, Look.LargeFont)) {
             paparazzi.snap("accounts_single_group", look) {
-                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+                AccountsInQualitySpendSection(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
             }
         }
     }
@@ -220,7 +248,7 @@ class AccountsSnapshotTest {
         )
         for (look in listOf(Look.Light, Look.LargeFont)) {
             paparazzi.snap("accounts_set_aside_not_in_overview", look) {
-                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+                AccountsInQualitySpendSection(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
             }
         }
     }
@@ -247,7 +275,7 @@ class AccountsSnapshotTest {
             goals = listOf(data.couch.copy(saved = Money(900_000))), hideBalances = false,
         )
         for (look in Look.entries) {
-            paparazzi.snap("accounts_set_aside_over", look) { AccountsInQualitySpendCard(over, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }
+            paparazzi.snap("accounts_set_aside_over", look) { AccountsInQualitySpendSection(over, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }
         }
     }
 

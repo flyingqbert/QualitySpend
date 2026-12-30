@@ -5,7 +5,7 @@ import com.qualityspend.shared.display.AccountsPeek
 import com.qualityspend.app.feature.accounts.AccountSettingsForm
 import com.qualityspend.app.feature.accounts.AccountSettingsSheet
 import com.qualityspend.app.feature.accounts.AccountsScreen
-import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
+import com.qualityspend.app.feature.accounts.AccountsInQualitySpendSection
 import com.qualityspend.app.feature.accounts.SettingsCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +48,7 @@ class AccountsHiddenSnapshotTest {
         for (look in Look.entries) {
             paparazzi.snap("accounts_hidden_rows", look) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AccountsInQualitySpendCard(state(), onManage = {}, onOpenAccount = {})
+                    AccountsInQualitySpendSection(state(), onManage = {}, onOpenAccount = {})
                     SettingsCard(state(), {}, {}, {}, {})
                 }
             }
@@ -59,7 +59,8 @@ class AccountsHiddenSnapshotTest {
     @Test fun hiddenPeek() {
         val peek = state(AccountsPeek.Row(FakeQualitySpendData.ACCOUNT_BCU))
         for (look in Look.entries) {
-            paparazzi.snap("accounts_hidden_peek", look) { AccountsInQualitySpendCard(peek, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }
+            // Taller at 150%, so Checking's last line and Manage are in the picture.
+            paparazzi.snap("accounts_hidden_peek", look, if (look == Look.LargeFont) Phone.copy(screenHeight = 3200) else Phone) { AccountsInQualitySpendSection(peek, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }
         }
     }
 

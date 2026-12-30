@@ -4,12 +4,9 @@ import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -17,13 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import com.qualityspend.app.ui.designsystem.components.rememberTalkBackFocus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
-import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
@@ -59,9 +56,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 
-/** "Accounts in QualitySpend": a summary, one balance row per active account, and the Manage button. */
+/**
+ * "Accounts in QualitySpend": a title on the ground, a card per account group (or one card when there's only one kind of
+ * account), then Manage. The caller adds the space that sets the section apart from its neighbors.
+ */
 @Composable
-internal fun AccountsInQualitySpendCard(
+internal fun AccountsInQualitySpendSection(
     state: AccountsUiState,
     onManage: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -79,67 +79,60 @@ internal fun AccountsInQualitySpendCard(
     val c = QsTheme.colors
     val focus = rememberTalkBackFocus()
     val reveal = remember { BringIntoViewRequester() }
-    QsCard(modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.semantics { heading() })
-                Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
-            }
-            val groups = state.accountGroups
-            val row = @Composable { a: Hideable<AccountBalanceDisplay> ->
-                val id = a.value.id
-                val target = id == revealAccountId
-                AccountBalanceRow(
-                    a, onClick = onOpenAccount?.takeIf { canOpen(id) }?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) },
-                    // The focus target goes before the row's own click and semantics.
-                    modifier = if (target) Modifier.bringIntoViewRequester(reveal).then(focus.target(id)) else Modifier,
-                )
-                if (target) {
-                    LaunchedEffect(id) {
-                        reveal.bringIntoView()
-                        focus.moveTo(id)
-                        onRevealed()
-                    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+            Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
+        }
+        val groups = state.accountGroups
+        val row = @Composable { a: Hideable<AccountBalanceDisplay> ->
+            val id = a.value.id
+            val target = id == revealAccountId
+            AccountBalanceRow(
+                a, onClick = onOpenAccount?.takeIf { canOpen(id) }?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) },
+                // The focus target goes before the row's own click and semantics.
+                modifier = if (target) Modifier.bringIntoViewRequester(reveal).then(focus.target(id)) else Modifier,
+            )
+            if (target) {
+                LaunchedEffect(id) {
+                    reveal.bringIntoView()
+                    focus.moveTo(id)
+                    onRevealed()
                 }
             }
-            if (groups != null) {
-                // Cards and loans, checking and savings, …: each heading opens or closes its rows in place. The rows keep
-                // the card's full width (an inset would cut "set aside" and long names short).
-                Column {
-                    groups.forEach { g ->
-                        QsDivider()
+        }
+        if (groups != null) {
+            // Cards and loans, checking and savings, …: each heading is the top row of its card and opens or closes it in place.
+            groups.forEach { g ->
+                key(g.key) {
+                    QsListCard {
                         ExpandableNavigationRow(
                             title = g.title,
                             expanded = g.expanded,
                             onToggle = { onToggleGroup(g.key) },
                             trailing = g.countText,
-                            contentPadding = PaddingValues(start = 0.dp, end = 4.dp),
                             groupHeading = true,
                         ) {
-                            // A line above each header and between rows; none between a header and its first row.
-                            g.rows.forEachIndexed { i, a ->
-                                if (i > 0) QsDivider()
+                            // A line above every account, the first one included; none under a closed heading.
+                            g.rows.forEach { a ->
+                                QsDivider()
                                 row(a)
                             }
                         }
                     }
-                    QsDivider()
-                }
-            } else if (state.activeAccounts.isNotEmpty()) {
-                Column {
-                    state.activeAccounts.forEach { a ->
-                        QsDivider()
-                        row(a)
-                    }
-                    QsDivider()
                 }
             }
-            // Null for a family member: the owner picks which accounts show.
-            if (onManage != null) {
-                QsSecondaryButton(
-                    stringResource(R.string.accounts_manage), onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
-                )
-            }
+        } else if (state.activeAccounts.isNotEmpty()) {
+            QsListCard(state.activeAccounts) { row(it) }
+        }
+        // Null for a family member: the owner picks which accounts show.
+        if (onManage != null) {
+            QsSecondaryButton(
+                stringResource(R.string.accounts_manage), onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
+            )
         }
     }
 }
@@ -151,8 +144,8 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
 
 /**
  * One active account: name and balance, a credit-used bar for cards with a limit, then type and what's
- * available. Every row is the same height at every text size: an invisible stand-in with all the lines
- * (as a card has) sets the height, the visible lines are centred on it, and each line is a single line.
+ * available. A row is as tall as its lines plus 12dp above and below. It pads itself inside its tap area: 16dp at the
+ * start, 12dp at the end with a chevron or Eye, 16dp without.
  *
  * Hide balances: the amounts are "$••••" (the mapper never built the real ones) and the row's one peek control is the
  * Eye before the chevron; a tap anywhere else still opens the account's settings. TalkBack hears one stop with a
@@ -177,7 +170,6 @@ internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (
         Text(text, style = style, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = m)
     }
     val detailColor = if (model.overLimit || model.freeOver) c.warning else c.muted
-    val goals = model.setAsideText != null
     // "Credit card · Not in Overview" when the account isn't counted there.
     val typeLine = if (model.notInOverview) stringResource(R.string.accounts_not_in_overview, model.typeLabel) else model.typeLabel
     val settingsLabel = stringResource(R.string.accounts_account_settings)
@@ -194,34 +186,13 @@ internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (
                 // The Eye is cleared from the tree with the rest; TalkBack gets the same toggle here.
                 if (item.peekable) customActions = listOf(CustomAccessibilityAction(peekActionLabel) { onTogglePeek(); true })
                 if (peeked) liveRegion = LiveRegionMode.Polite
-            },
+            }
+            .padding(start = 16.dp, end = if (onClick != null || item.peekable) 12.dp else 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            // Height stand-in: the tallest row (title, amount, bar, type, detail).
-            Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (stacked) {
-                    one("A", QsTheme.type.bodyMedium, c.ink, Modifier)
-                    one("A", amountStyle, c.ink, Modifier)
-                    Box(Modifier.height(6.dp))
-                    one("A", QsTheme.type.caption, c.ink, Modifier)
-                    one("A", QsTheme.type.caption, c.ink, Modifier)
-                } else {
-                    Row { one("A", QsTheme.type.bodyMedium, c.ink, Modifier); one("A", amountStyle, c.ink, Modifier) }
-                    Box(Modifier.height(6.dp))
-                    one("A", QsTheme.type.caption, c.ink, Modifier)
-                }
-                // A row with money set aside is one line taller (the set-aside line): rows may differ by that line.
-                if (goals) one("A", QsTheme.type.captionMedium, c.ink, Modifier)
-            }
-            // A peek crossfades (150 ms; at once with reduced motion), keyed on masked vs real only.
-            PeekFade(item) { model ->
+        // A peek crossfades (150 ms; at once with reduced motion), keyed on masked vs real only.
+        PeekFade(item, Modifier.weight(1f)) { model ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
                 val amountColor = if (model.balanceText == null) c.muted else c.ink
@@ -285,7 +256,6 @@ internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (
                         model.detailText?.let { detail(it) }
                     }
                 }
-            }
             }
         }
         // The Eye's 48dp box already pads its icon, so it sits right against the chevron (no gap): the text keeps 8dp more.

@@ -213,21 +213,26 @@ fun CatalogExpandableSlots() {
 }
 
 /**
- * [ExpandableNavigationRow] with `groupHeading = true`: group headings inside a card (Accounts › "Cards and loans"),
- * never the card's title. A hairline above each header and between rows, none between a header and its first row.
+ * [ExpandableNavigationRow] with `groupHeading = true`: each group heading is the top row of its own card (Accounts ›
+ * "Cards and loans"), cards 12dp apart. A hairline above every row under a heading; none under a collapsed one.
  */
 @Composable
 fun CatalogGroupHeadings(modifier: Modifier = Modifier) {
-    QsListCard(modifier) {
-        ExpandableNavigationRow("Cards and loans", expanded = true, onToggle = {}, trailing = "2 accounts", groupHeading = true) {
-            NavigationRow("Auto loan ••2210", {}, trailing = "$8,940.00")
-            QsDivider()
-            NavigationRow("BCU Visa Signature ••4417", {}, trailing = "$412.38")
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        QsListCard {
+            ExpandableNavigationRow("Cards and loans", expanded = true, onToggle = {}, trailing = "2 accounts", groupHeading = true) {
+                QsDivider()
+                NavigationRow("Auto loan ••2210", {}, trailing = "$8,940.00")
+                QsDivider()
+                NavigationRow("BCU Visa Signature ••4417", {}, trailing = "$412.38")
+            }
         }
-        QsDivider()
-        ExpandableNavigationRow("Checking and savings", expanded = false, onToggle = {}, trailing = "2 accounts", groupHeading = true) {}
-        QsDivider()
-        ExpandableNavigationRow("Brokerage and retirement accounts", expanded = false, onToggle = {}, trailing = "1 account", groupHeading = true) {}
+        QsListCard {
+            ExpandableNavigationRow("Checking and savings", expanded = false, onToggle = {}, trailing = "2 accounts", groupHeading = true) {}
+        }
+        QsListCard {
+            ExpandableNavigationRow("Brokerage and retirement accounts", expanded = false, onToggle = {}, trailing = "1 account", groupHeading = true) {}
+        }
     }
 }
 
@@ -266,7 +271,7 @@ fun CatalogRows() = CatalogPage("Rows") {
     }
     Caption("Expandable row with leading + supporting slots (connected banks summary)")
     CatalogExpandableSlots()
-    Caption("Group headings inside a card (groupHeading; not a card title)")
+    Caption("Group headings, a card each (groupHeading; the card's top row)")
     CatalogGroupHeadings()
     Caption("Picker")
     PickerList(

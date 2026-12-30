@@ -250,9 +250,11 @@ fun AccountsScreen(
                             }
                         }
                         val editable = state.canEditAccountSettings
-                        AccountsInQualitySpendCard(
+                        AccountsInQualitySpendSection(
                             state,
                             onManage = if (editable) ({ onAction(AccountsAction.OpenManageAccounts) }) else null,
+                            // The section's title floats on the ground: 24dp above and below it, 12dp inside.
+                            modifier = Modifier.padding(top = 12.dp),
                             // A member opens 529 rows only, to read their projection.
                             onOpenAccount = if (editable || state.plan529AccountIds.isNotEmpty()) ({ onAction(AccountsAction.OpenAccountSettings(it)) }) else null,
                             canOpen = { editable || it in state.plan529AccountIds },
@@ -264,12 +266,15 @@ fun AccountsScreen(
                         if (state.isMember) InfoNote(stringResource(R.string.family_owner_manages_banks, ownerName), QsIcons.People)
                     }
                 }
-                if (state.connections.isNotEmpty() && state.canManageBanks) {
-                    LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
+                val showsLinkAnother = state.connections.isNotEmpty() && state.canManageBanks
+                if (showsLinkAnother) {
+                    LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) }, modifier = Modifier.padding(top = 12.dp))
                 }
                 SettingsCard(
                     state, onAction, onOpenRules, onOpenCategories, onOpenFamily, notificationsTrailing, onOpenNotifications,
                     onOpenGettingStarted = onOpenGettingStarted, onOpenDevOptions = onOpenDevOptions.takeIf { devOptions },
+                    // Right after the account section (a member has no Link button between them): the section's 24dp.
+                    modifier = if (state.connections.isNotEmpty() && !showsLinkAnother) Modifier.padding(top = 12.dp) else Modifier,
                 )
                 DeleteAccountCard(onOpen = { onAction(AccountsAction.OpenDeleteAccount) })
                 versionText?.let {
@@ -450,8 +455,8 @@ private fun ConnectionCardContent(
 }
 
 @Composable
-private fun LinkAnotherAccount(preparing: Boolean, onClick: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun LinkAnotherAccount(preparing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         QsSecondaryButton(
             stringResource(R.string.accounts_link_another), onClick, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true, loading = preparing,
             loadingText = stringResource(R.string.accounts_opening_plaid),
@@ -472,9 +477,10 @@ internal fun SettingsCard(
     onOpenGettingStarted: () -> Unit = {},
     /** Null: no Developer options row. */
     onOpenDevOptions: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val c = QsTheme.colors
-    QsListCard {
+    QsListCard(modifier) {
         // Per device; works in every Accounts state (applies at once, no confirmation).
         QsLabeledSwitch(
             label = stringResource(R.string.accounts_hide_balances),

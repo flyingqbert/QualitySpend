@@ -3,16 +3,22 @@ package com.qualityspend.app.feature.accounts
 import android.app.Application
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -25,8 +31,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.app.feature.common.rememberAmountPeek
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.Money
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -82,9 +92,9 @@ class AccountBalanceRowPeekTest {
 
     @Test fun `tapping the Eye peeks and doesn't open settings`() {
         setRow(masked())
-        // The Eye sits right against the 18dp chevron: tap its centre.
+        // The Eye sits right against the 18dp chevron, 12dp from the row's end: tap its centre.
         compose.onNodeWithContentDescription(rowLabel).performTouchInput {
-            click(Offset(width - (18 + 24).dp.toPx(), centerY))
+            click(Offset(width - (12 + 18 + 24).dp.toPx(), centerY))
         }
         assertEquals(1, toggled)
         assertEquals(0, opened)
@@ -96,6 +106,16 @@ class AccountBalanceRowPeekTest {
         compose.onNodeWithContentDescription(rowLabel).performClick()
         assertEquals(2, opened)
         assertEquals(0, toggled)
+    }
+
+    @Test fun `masked and peeked rows are the same height at 100 percent text`() {
+        val update = setRow(masked())
+        val before = compose.onNodeWithContentDescription(rowLabel).fetchSemanticsNode().size.height
+        update(peeked())
+        compose.waitForIdle()
+        val after = compose.onNodeWithContentDescription("\$412.38", substring = true).fetchSemanticsNode().size.height
+        assertTrue(before > 0)
+        assertEquals(before, after)
     }
 
     @Test fun `one merged node - custom action toggles, no bullets or amounts spoken`() {
@@ -118,6 +138,33 @@ class AccountBalanceRowPeekTest {
         assertTrue("\$412.38" in peekedNode.config[SemanticsProperties.ContentDescription].joinToString())
         assertNotNull(peekedNode.config.getOrNull(SemanticsProperties.LiveRegion))
         assertEquals("Hide balance", peekedNode.config[SemanticsActions.CustomActions].single().label)
+    }
+
+    /** A balance alert for an account in a closed group: once the group opens, its row (off screen, in the last card) scrolls into view. */
+    @Test fun `a balance alert scrolls to the row inside its group's card`() {
+        val extra = listOf(
+            data.bcuVisa.copy(id = "visa2", mask = "7710"), data.bcuVisa.copy(id = "visa3", mask = "7711"),
+            Account("sav", "Savings", "1234", "depository", "savings", balance = Money(243_433)),
+        )
+        val connections = data.connections.map { if (it.id == data.bcu.id) it.copy(accounts = it.accounts + extra) else it }
+        fun state(collapsed: Set<String>, reveal: String?) = accountsUiState(
+            Loadable(connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            hideBalances = false, collapsedGroups = collapsed,
+        ).copy(revealAccountId = reveal)
+        var state by mutableStateOf(state(setOf(AccountGroup.CheckingAndSavings.key), reveal = null))
+        var revealed = 0
+        compose.setContent {
+            QualitySpendTheme {
+                Column(Modifier.height(240.dp).verticalScroll(rememberScrollState())) {
+                    AccountsInQualitySpendSection(state, onManage = {}, onOpenAccount = {}, revealAccountId = state.revealAccountId, onRevealed = { revealed++ })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Savings ••1234", substring = true).assertDoesNotExist()
+        state = state(emptySet(), reveal = "sav")
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Savings ••1234", substring = true).assertIsDisplayed()
+        assertEquals(1, revealed)
     }
 
     @Test fun `ON_STOP masks everything`() {
