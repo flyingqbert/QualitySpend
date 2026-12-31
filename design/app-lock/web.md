@@ -39,8 +39,10 @@ The website's half of "fingerprint at launch". The phones are in `mobile.md`. Mo
 
 **Fix:** an unknown device ID is admitted only if the token's `auth_time` is at most 10 minutes old. Refreshing a token doesn't change `auth_time`, so an old session can't invent devices; a real sign-in is always fresh. A refusal is the existing 401 `device_signed_out`, which every client already handles by going to Sign in.
 
+**Built Dec 31, 2026, not deployed.** The sign-in must also be newer than the person's latest device sign-out, so a session signed out within its first 10 minutes stays out too.
+
 - **Effect on current apps:** none for signed-in devices. A phone that keeps its Firebase session but gets a new device ID (an iOS reinstall can do this) signs in once more.
-- **It also logs**, per request platform, whether `Origin` and `Sec-Fetch-Site` arrived (yes/no, never the values), for §8.3.
+- **It also logs** whether `Origin` and `Sec-Fetch-Site` arrived (yes/no, never the values), for §8.3: one `browser-headers` line per platform, browser, read or write, and combination, once per server instance.
 - **Local dev users** have no `auth_time`; they're exempt, only when `isDevUser`.
 
 ### 1.3 Honest limits of C
@@ -342,7 +344,7 @@ A **browser** device row that's new, or re-admitted after a sign-out, starts wit
 ### 8.5 Docs to update [M-11]
 | Phase | Docs |
 |---|---|
-| W1 | `shared/CONTRACT.md` (`DeviceSignedOut`) and root `README.md`: `device_signed_out` now also means "a new device ID with a sign-in older than 10 minutes", phones included |
+| W1 | `shared/CONTRACT.md` (`DeviceSignedOut`) and root `README.md`: `device_signed_out` now also means "a new device ID with a sign-in older than 10 minutes, or older than the latest device sign-out", phones included |
 | W2 | `README.md` API table, `shared/CONTRACT.md` and `api/openapi.yaml`: 423 `app_locked` and 400 `passkey_failed`, and that phones never get 423. `deploy/README.md` and `.env.example`: `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS`; `deploy/README.md`: the reset script |
 | W3, W4 | `web/PLAN.md` §6, CLAUDE.md's open items, the Privacy Policy (we store a passkey's public key and dates, never a fingerprint) |
 

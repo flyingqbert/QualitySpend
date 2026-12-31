@@ -14,7 +14,9 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
 ## How the pieces fit
 
 - People sign in with **Firebase Auth** (Apple, Google or email). Every request carries the Firebase ID
-  token plus an `X-Device-Id`, so one device can be signed out without touching the others.
+  token plus an `X-Device-Id`, so one device can be signed out without touching the others. A device id the server
+  hasn't seen is accepted only within 10 minutes of a real sign-in, and only if that sign-in is newer than the person's
+  latest device sign-out; otherwise 401 `device_signed_out` (dev sign-in is exempt).
 - A bank is linked **once per account**, from any device. The app opens Plaid Link, gets a short-lived
   `public_token`, and hands it to the backend. The backend swaps it for Plaid's `access_token`,
   **encrypts it and keeps it server-side**, and every device then sees the same transactions.

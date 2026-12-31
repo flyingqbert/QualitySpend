@@ -325,4 +325,57 @@ class DevicesTest {
             assertTrue(s.users.listDevices(person, current).any { it.id == id.toString() }, "iteration $i: listed")
         }
     }
+
+    // ---------- a device we've never seen: touchDevice ----------
+
+    private fun known(clientDeviceId: String): Boolean = db.txBlocking {
+        exists("SELECT 1 FROM devices WHERE client_device_id = ?", clientDeviceId)
+    }
+
+    @Test fun `a new device needs a sign-in from the last 10 minutes`() = apiTest { s ->
+        device("matt", "matt-web-0001", "web").get("/v1/me")
+        val person = personId("matt")
+        assertNull(s.touch(person, "matt-new-old01", Instant.now().minusSeconds(10 * 60 + 5)))
+        assertNull(s.touch(person, "matt-new-none1", null), "no sign-in time")
+        assertFalse(known("matt-new-old01"), "a refused device leaves no row")
+        assertNotNull(s.touch(person, "matt-new-fresh", Instant.now().minusSeconds(9 * 60)))
+    }
+
+    @Test fun `a known device keeps working however old its sign-in is`() = apiTest { s ->
+        val signedIn = Instant.now()
+        device("matt", "matt-web-0001", "web").get("/v1/me")
+        val person = personId("matt")
+        val id = assertNotNull(s.touch(person, "matt-web-0002", signedIn))
+        assertEquals(id, s.touch(person, "matt-web-0002", signedIn.minusSeconds(50L * 86_400)))
+    }
+
+    @Test fun `a signed-out session can't come back under a new device id`() = apiTest { s ->
+        val me = device("matt", "matt-web-0001", "web")
+        me.get("/v1/me")
+        val person = personId("matt")
+        // Signed in two minutes ago, so still inside the 10 minutes: the sign-out alone must keep it out.
+        val stolen = Instant.now().minusSeconds(120)
+        assertNotNull(s.touch(person, "matt-web-stolen", stolen))
+        assertEquals(HttpStatusCode.NoContent, me.delete("/v1/devices/${deviceId("matt-web-stolen")}").status)
+
+        assertNull(s.touch(person, "matt-web-stolen", stolen))
+        assertNull(s.touch(person, "matt-web-invented", stolen))
+        assertFalse(known("matt-web-invented"))
+        // Really signing in again still works, on a new device too.
+        assertNotNull(s.touch(person, "matt-web-invented", Instant.now().plusSeconds(1)))
+    }
+
+    @Test fun `someone else's sign-out doesn't affect a new device`() = apiTest { s ->
+        device("matt", "matt-web-0001", "web").get("/v1/me")
+        val kelly = device("kelly", "kelly-web-0001", "web")
+        kelly.get("/v1/me")
+        val auth = Instant.now().minusSeconds(60)
+        kelly.delete("/v1/devices/${deviceId("kelly-web-0001")}")
+        assertNotNull(s.touch(personId("matt"), "matt-web-0002", auth))
+    }
+
+    @Test fun `dev users have no sign-in time and may add devices`() = apiTest { s ->
+        device("matt", "matt-web-0001", "web").get("/v1/me")
+        assertNotNull(s.users.touchDevice(personId("matt"), "matt-web-0002", "matt web", "web", null, isDevUser = true))
+    }
 }

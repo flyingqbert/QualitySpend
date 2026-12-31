@@ -126,6 +126,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   Set category marks reviewed and skips split purchases. Deployed Dec 30, 2026 (backend, web, Play 339); iOS built, waits on G1.
 - Account list (`design/account-list-hierarchy/plan.md`): option B, a card per account group on Accounts. Deployed Dec 30, 2026
   (web, Play 347; no backend change); iOS built, waits on G1.
+- App lock (`design/app-lock/`): phones `mobile.md` (AL1–AL3) and web `web.md` (W0–W4) designed, not built, except W1 (server: a
+  new device id needs a sign-in under 10 minutes old and newer than the latest device sign-out), built Dec 31, 2026, not deployed.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.

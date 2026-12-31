@@ -12,6 +12,7 @@ import com.qualityspend.notFound
 import com.qualityspend.shared.api.DeviceDto
 import com.qualityspend.shared.core.DevicePolicy
 import io.ktor.http.HttpStatusCode
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -117,6 +118,10 @@ class UserService(
      *
      * An idle row counts as signed out at `last_active_at + IDLE_DAYS` (the same instant [listDevices] writes), so
      * the order of a list and a fresh sign-in doesn't matter: a sign-in after that instant re-admits the device.
+     *
+     * A device id we've never seen is chosen by the caller, so it proves nothing: it's admitted only right after a
+     * real sign-in ([mayAddDevice]), else null too. Otherwise a copied session that was signed out could come back
+     * under a new id.
      */
     suspend fun touchDevice(
         userId: UUID,
@@ -124,6 +129,7 @@ class UserService(
         name: String,
         platform: String,
         authTime: Instant?,
+        isDevUser: Boolean = false,
     ): UUID? = db.tx {
         data class Row(val id: UUID, val revokedAt: Instant?, val idleSince: Instant?)
         val existing = one(
@@ -136,6 +142,11 @@ class UserService(
         val signedOutAt = existing?.let { it.revokedAt ?: it.idleSince }
 
         when {
+            existing == null && !isDevUser && !mayAddDevice(userId, authTime) -> {
+                log.info("Refused a new {} device: its sign-in is too old", platform)
+                null
+            }
+
             existing == null -> one(
                 """INSERT INTO devices (user_id, client_device_id, display_name, platform) VALUES (?, ?, ?, ?)
                    ON CONFLICT (user_id, client_device_id) DO UPDATE SET last_active_at = now()
@@ -168,6 +179,16 @@ class UserService(
                 existing.id
             }
         }
+    }
+
+    /**
+     * A new device needs a sign-in from the last [NEW_DEVICE_SIGN_IN], and one newer than the person's latest device
+     * sign-out: a session signed out minutes after it began stays out too. (Dev users have no sign-in time; exempt.)
+     */
+    private fun Tx.mayAddDevice(userId: UUID, authTime: Instant?): Boolean {
+        if (authTime == null || authTime.isBefore(clock.instant().minus(NEW_DEVICE_SIGN_IN))) return false
+        val lastSignOut = one("SELECT max(revoked_at) AS at FROM devices WHERE user_id = ?", userId) { it.instantOrNull("at") }
+        return lastSignOut == null || authTime.isAfter(lastSignOut)
     }
 
     /**
@@ -284,6 +305,9 @@ class UserService(
          * use Bills", and "Getting started" on the phones (`welcome`) and the web (`welcome_web`; design/onboarding/plan.md).
          */
         val GUIDES = listOf("bills", "welcome", "welcome_web")
+
+        /** How recent a sign-in must be to add a device. Apps call the API within seconds of signing in. */
+        val NEW_DEVICE_SIGN_IN: Duration = Duration.ofMinutes(10)
 
         private const val PUSH_TOKEN_ATTEMPTS = 2
         private const val UNIQUE_VIOLATION = "23505"

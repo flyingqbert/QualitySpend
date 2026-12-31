@@ -34,7 +34,10 @@ data class AuthUser(
     val firebaseUid: String,
     val email: String?,
     val name: String?,
-    /** When the person last actually signed in; used to re-admit a device after it was signed out. */
+    /**
+     * When the person last actually signed in (refreshing a token doesn't change it): admits a new device, and
+     * re-admits one after it was signed out.
+     */
     val authTime: Instant?,
     /** The local "Bearer dev-<id>" shortcut, not a Firebase account. */
     val isDevUser: Boolean = false,
@@ -135,11 +138,14 @@ private val UserContextKey = AttributeKey<UserContext>("UserContext")
  * X-Time-Zone (an IANA id such as America/Chicago; remembered on the user, so a request without it uses
  * the last one sent, else UTC).
  * A device that was signed out from another device, or that still holds a token from before the
- * account was deleted, is refused until the person signs in again.
+ * account was deleted, is refused until the person signs in again. So is a device we've never seen, unless the
+ * person has only just signed in ([UserService.touchDevice]).
  */
 fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext") {
+    val browserHeaders = BrowserHeaderLog()
     on(AuthenticationChecked) { call ->
         val auth = call.principal<AuthUser>() ?: return@on
+        browserHeaders.note(call.request)
         val clientDeviceId = call.request.headers["X-Device-Id"]?.trim()?.takeIf { it.length in 8..128 }
             ?: throw ApiException(HttpStatusCode.BadRequest, "missing_device", "X-Device-Id header is required")
         val name = call.request.headers["X-Device-Name"]?.trim()?.take(80)?.ifEmpty { null } ?: "Unknown device"
@@ -155,7 +161,7 @@ fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext
         val person = users.resolve(auth, sentZone?.id)
         val zone = person.zone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
         // Devices are the person's own, never the family owner's.
-        val deviceId = users.touchDevice(person.personId, clientDeviceId, name, platform, auth.authTime)
+        val deviceId = users.touchDevice(person.personId, clientDeviceId, name, platform, auth.authTime, auth.isDevUser)
             ?: throw ApiException(HttpStatusCode.Unauthorized, "device_signed_out", "This device was signed out. Sign in again.")
         val role = if (person.familyOwnerId != null) FamilyRole.Member else FamilyRole.Owner
         call.attributes.put(
