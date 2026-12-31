@@ -15,13 +15,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.qualityspend.app.core.applock.AppLockController
+import com.qualityspend.app.core.applock.RegisterAppLockContent
+import com.qualityspend.app.core.applock.SignInShown
 import com.qualityspend.app.core.auth.AuthManager
 import com.qualityspend.app.core.auth.AuthState
 import com.qualityspend.app.core.auth.SessionController
@@ -48,26 +53,40 @@ import org.koin.compose.viewmodel.koinViewModel
 /** One snackbar host for the whole app; screens show messages with `LocalSnackbarHostState.current`. */
 val LocalSnackbarHostState = staticCompositionLocalOf { SnackbarHostState() }
 
-/** The sign-in gate: Sign in when signed out, the tabbed app when signed in. */
+/**
+ * The sign-in gate: Sign in when signed out, the tabbed app when signed in. With App lock on, the tabbed app isn't built
+ * until the first unlock; after that it stays, hidden (`AppLockWindows`), while locked.
+ */
 @Composable
-fun AppRoot(auth: AuthManager = koinInject(), session: SessionController = koinInject()) {
+fun AppRoot(auth: AuthManager = koinInject(), session: SessionController = koinInject(), lock: AppLockController = koinInject()) {
+    RegisterAppLockContent()
     val state by auth.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     CompositionLocalProvider(LocalSnackbarHostState provides snackbar) {
         when (val s = state) {
-            AuthState.Unknown -> Box(Modifier.fillMaxSize().background(QsTheme.colors.ground))
-            is AuthState.SignedOut -> SignInRoute(signedOutMessage = s.message)
+            AuthState.Unknown -> Ground()
+            is AuthState.SignedOut -> {
+                SignInRoute(signedOutMessage = s.message)
+                SignInShown()
+            }
             is AuthState.SignedIn -> {
                 LaunchedEffect(Unit) { session.onSignedIn() }
-                MainScaffold(snackbar)
+                val open by lock.open.collectAsStateWithLifecycle()
+                var opened by remember { mutableStateOf(false) }
+                LaunchedEffect(open) { if (open) opened = true }
+                if (open || opened) MainScaffold(snackbar, lock) else Ground()
             }
         }
     }
 }
 
 @Composable
+private fun Ground() = Box(Modifier.fillMaxSize().background(QsTheme.colors.ground))
+
+@Composable
 private fun MainScaffold(
     snackbar: SnackbarHostState,
+    lock: AppLockController,
     shell: AppShellViewModel = koinViewModel(),
     join: JoinFamilyViewModel = koinViewModel(),
     joinRequests: FamilyJoinRequests = koinInject(),
@@ -130,7 +149,9 @@ private fun MainScaffold(
             onDataSwapped = onDataSwapped,
         )
     }
-    JoinFamilyHost(join, joinRequests, onJoined = onDataSwapped)
+    val lockMessage by lock.message.collectAsStateWithLifecycle()
+    MessageEffect(lockMessage, onShown = lock::messageShown)
+    JoinFamilyHost(join, joinRequests, lock, onJoined = onDataSwapped)
     // A notification tap (here at sign-in too, if it arrived while the app was signed out).
     val openRoute by notificationOpens.pending.collectAsStateWithLifecycle()
     // Getting started waits for everything above it in the shell order (shared ShellSheetOrder), one sheet at a time.
@@ -148,6 +169,7 @@ private fun MainScaffold(
     val graphReady = entry != null
     LaunchedEffect(openRoute, graphReady) {
         if (graphReady) openRoute?.let {
+            lock.awaitOpen()
             navController.openNotification(it)
             notificationOpens.consumed()
         }
@@ -159,12 +181,13 @@ private fun MainScaffold(
  * the family's: back to Overview, which reloads.
  */
 @Composable
-private fun JoinFamilyHost(join: JoinFamilyViewModel, requests: FamilyJoinRequests, onJoined: () -> Unit) {
+private fun JoinFamilyHost(join: JoinFamilyViewModel, requests: FamilyJoinRequests, lock: AppLockController, onJoined: () -> Unit) {
     val state by join.state.collectAsStateWithLifecycle()
     val pending by requests.pending.collectAsStateWithLifecycle()
     val scan = rememberQrScanner { join.onAction(JoinFamilyAction.Scanned(it)) }
     LaunchedEffect(pending) {
         pending?.let {
+            lock.awaitOpen()
             join.onAction(JoinFamilyAction.Open(it.code))
             requests.consumed()
         }

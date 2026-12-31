@@ -1,6 +1,6 @@
 # App lock (Android and iOS): design plan
 
-Status: plan, not built (rev 3, passed the design council: SE 9 / UX 9.5 / Arch 9; council fixes are marked **[M-n]**). Frames A–R are in `mobile-mockups.html`. Web is
+Status: AL1 (shared) and AL2 (Android) built, AL3 (iOS) not built (rev 3, passed the design council: SE 9 / UX 9.5 / Arch 9; council fixes are marked **[M-n]**). Frames A–R are in `mobile-mockups.html`. Web is
 `web.md`.
 Decided by Matt: per-device switch on Accounts, off by default; the system prompt with the phone's own PIN or passcode as
 fallback, never our own PIN; locks on cold start and after a short time away; the prompt opens by itself.
@@ -31,6 +31,7 @@ It is a screen in front of the app, not encryption.
   - Clearing the app's storage, or reinstalling, then signing in with the Google account or email already on the phone. On
     iOS a reinstall would even open signed in, so AL3 closes that part (§6.3) **[M-9]**.
   - Malware or a rooted phone: the Firebase token stays on the device.
+  - Plaid Link's own screen in Android's app switcher: that is Plaid's activity, and only `MainActivity` is hidden there.
 - **Keystore or Keychain key: not worth it.** Firebase stores its own token, so a key would guard nothing we hold. Background
   Mute and push registration need that token while locked. Android before 11 can't combine a key with PIN fallback either.
 - Fingerprints and faces never reach the app, only a yes or no.
@@ -310,8 +311,12 @@ asynchronously, and has one callback with no number. So `ScreenLockPrompt` keeps
   - ARCHITECTURE rule: open windows only through these wrappers.
 - **The lock screen's own dialog [M-2].** The registry comes from a composition local that only the app's `ComposeView`
   provides. The lock screen has none, so its Sign out confirm shows normally.
-- In `onStop`, when App lock is on, the app view and every registered window are set to `INVISIBLE`. In `onStart` they come
-  back at once within the minute; otherwise the lock screen shows. `Dialog.hide()` works the same way.
+- `AppLockController` calls `MainActivity.render(AppLock)` synchronously on every change, and `AppLockWindows` hides or shows
+  from the view it gets; there is no hiding code in `onStop` or `onStart`.
+  - `Covered` (away): every registered window is `INVISIBLE`. The app view is only transparent (alpha 0) under the cover,
+    because an invisible child view loses its focus, and within the minute the focus must stay.
+  - `Locked` or `Waiting`: the app view is `INVISIBLE` too. `Open`: everything is back at once.
+  - `SignedOut` with App lock on: the old screens stay hidden until Sign in has replaced them.
 - Composition stays alive, so sheets, scroll position and typed text survive. Invisible views take no touch, focus or
   TalkBack. A window that registers while not `Open` starts hidden.
 - **Keyboard [M-8].** On locking, before the lock screen shows, every registered window and the app view clear focus and hide
@@ -322,8 +327,9 @@ asynchronously, and has one callback with no number. So `ScreenLockPrompt` keeps
 **App switcher, only while App lock is on.** API 33+: `setRecentsScreenshotEnabled(false)`; screenshots still work. API 26–32:
 `FLAG_SECURE`, which also blocks screenshots; sheets inherit it.
 
-**Arrivals.** `NotificationOpens.pending` and `FamilyJoinRequests.pending` read as null until `Open`, and
-`PlaidLinkController` launches Link only then. The shell doesn't change.
+**Arrivals.** Notification routes and join links stay in their `pending`, and `AppRoot` opens them only once the app is `Open`
+(`AppLockController.awaitOpen()`), so Getting started still sees that something waits. `PlaidLinkController` holds the Link
+token itself, because several screens launch Link: until `Open` its state reads as still preparing.
 
 ### 6.3 iOS
 - `LAContext.evaluatePolicy(.deviceOwnerAuthentication)` includes the passcode and handles lockout. A new context each time.

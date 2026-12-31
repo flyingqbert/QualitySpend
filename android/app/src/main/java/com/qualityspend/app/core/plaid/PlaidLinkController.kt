@@ -8,9 +8,13 @@ import com.qualityspend.app.BuildConfig
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.repo.ConnectionsRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -42,9 +46,18 @@ data class PlaidLinkState(
 class PlaidLinkController(
     private val connections: ConnectionsRepository,
     private val scope: CoroutineScope,
+    /** False behind App lock: Link must not open over it. */
+    appOpen: Flow<Boolean> = flowOf(true),
 ) {
     private val _state = MutableStateFlow(PlaidLinkState())
-    val state: StateFlow<PlaidLinkState> = _state.asStateFlow()
+
+    /** A link token that arrives while the app is locked waits here; until then the flow still reads as preparing. */
+    val state: StateFlow<PlaidLinkState> = combine(_state, appOpen) { s, open -> if (open) s else s.held() }
+        .stateIn(scope, SharingStarted.Eagerly, PlaidLinkState())
+
+    private fun PlaidLinkState.held() = pending?.let { p ->
+        copy(preparing = p.fixItemId?.let(LinkTarget::Fix) ?: LinkTarget.NewAccount, pending = null)
+    } ?: this
 
     /** Which flow the Plaid Link that's open right now belongs to. */
     private var inFlight: LinkTarget? = null

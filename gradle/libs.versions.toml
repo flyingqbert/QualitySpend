@@ -26,6 +26,8 @@ koin = "4.2.2"
 firebaseBom = "35.2.0"
 googleServices = "4.4.4"
 credentials = "1.6.0"
+# App lock. 1.1.0 is the version credentials already brings in; 1.4.0 needs compileSdk 36.1.
+biometric = "1.1.0"
 googleid = "1.2.1"
 plaidLink = "6.4.0"
 paparazzi = "2.0.0-alpha05"
@@ -93,6 +95,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 # Push token registration (N2); version from the Firebase BoM.
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }

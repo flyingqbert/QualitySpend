@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import com.qualityspend.shared.display.HiddenAmounts
 import java.util.UUID
+import com.qualityspend.shared.prefs.AppLockStore
 import com.qualityspend.shared.prefs.BanksExpandedStore
 import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.prefs.SpendingGraph
@@ -53,12 +54,14 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  *   kept at sign-out; nothing here is backed up, see `data_extraction_rules.xml`).
  * - **Pending guides**: walkthroughs a person left whose "seen" the server hasn't confirmed ([PendingGuidesStore], shared
  *   contract; a string set per person id, kept at sign-out).
+ * - **App lock**: whether opening the app asks for the phone's screen lock ([AppLockStore], shared contract; default off,
+ *   kept at sign-out).
  * - **Developer options on**: Accounts › Developer options turned on with 7 taps on the version line ([DevOptionsStore];
  *   per device, kept at sign-out).
  */
 class AppPreferences(private val store: DataStore<Preferences>) :
     BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore, PushTokenStore,
-    NotificationPermissionStore, PendingGuidesStore, DevOptionsStore {
+    NotificationPermissionStore, PendingGuidesStore, DevOptionsStore, AppLockStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -96,6 +99,10 @@ class AppPreferences(private val store: DataStore<Preferences>) :
     override val hideBalances: Flow<Boolean?> =
         store.data.map<Preferences, Boolean?> { it[HIDE_BALANCES] ?: HiddenAmounts.PREF_DEFAULT }.onStart { emit(null) }
     override suspend fun setHideBalances(hide: Boolean) { store.edit { it[HIDE_BALANCES] = hide } }
+
+    /** Null until DataStore has been read, then the setting (default off). */
+    override val appLock: Flow<Boolean?> = store.data.map<Preferences, Boolean?> { it[APP_LOCK] == true }.onStart { emit(null) }.distinctUntilChanged()
+    override suspend fun setAppLock(on: Boolean) { store.edit { it[APP_LOCK] = on } }
 
     override val collapsedAccountGroups: Flow<Set<String>> = store.data.map { it[COLLAPSED_GROUPS] ?: emptySet() }
     override suspend fun toggleAccountGroup(key: String) {
@@ -148,6 +155,7 @@ class AppPreferences(private val store: DataStore<Preferences>) :
     override suspend fun clearRegistration() { store.edit { it.remove(PUSH_TOKEN); it.remove(PUSH_AT); it.remove(PUSH_DEVICE) } }
 
     private companion object {
+        val APP_LOCK = booleanPreferencesKey(AppLockStore.PREF_KEY)
         val DEV_OPTIONS = booleanPreferencesKey(DevOptionsStore.PREF_KEY)
         val PERMISSION_REQUESTED = booleanPreferencesKey(NotificationPermissionStore.PREF_KEY)
         val PUSH_TOKEN = stringPreferencesKey(PushTokenStore.TOKEN_KEY)

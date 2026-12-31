@@ -95,7 +95,12 @@ import com.qualityspend.app.feature.notifications.NotificationsHost
 import com.qualityspend.app.feature.notifications.NotificationsViewModel
 import com.qualityspend.app.feature.devoptions.DevOptionsAction
 import com.qualityspend.app.feature.devoptions.DevOptionsViewModel
+import com.qualityspend.app.core.applock.AppLockController
+import com.qualityspend.app.core.applock.openScreenLockSettings
 import com.qualityspend.app.core.welcome.WelcomeRequests
+import com.qualityspend.shared.display.AppLockMethod
+import com.qualityspend.shared.display.AppLockText
+import androidx.compose.ui.platform.LocalContext
 import com.qualityspend.shared.display.DevOptionsUnlock
 import android.os.SystemClock
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -115,6 +120,7 @@ fun AccountsRoute(
     notifications: NotificationsViewModel = koinViewModel(),
     devOptions: DevOptionsViewModel = koinViewModel(),
     welcome: WelcomeRequests = koinInject(),
+    lock: AppLockController = koinInject(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val notificationsState by notifications.state.collectAsStateWithLifecycle()
@@ -137,9 +143,13 @@ fun AccountsRoute(
     val debugBuild = BuildConfig.DEV_AUTH_ENABLED
     MessageEffect(devState.message, onShown = { devOptions.onAction(DevOptionsAction.MessageShown) })
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { devOptions.onAction(DevOptionsAction.ResetTaps) }
+    val lockState by lock.state.collectAsStateWithLifecycle()
+    val needsScreenLock by lock.needsScreenLock.collectAsStateWithLifecycle()
     AccountsScreen(
         state, vm::onAction, onOpenRules, onOpenCategories, onOpenFamily = onOpenFamily,
         versionText = AccountsDisplay.versionText(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
+        appLock = lockState.on,
+        onSetAppLock = lock::setOn,
         notificationsTrailing = notificationsState.entryTrailing,
         onOpenNotifications = { notifications.onAction(NotificationsAction.Open) },
         onOpenGettingStarted = welcome::replay,
@@ -163,7 +173,29 @@ fun AccountsRoute(
     }
 
     state.confirmSignOut?.let { SignOutConfirmDialog(it, vm::onAction) }
+    val context = LocalContext.current
+    if (needsScreenLock) {
+        NeedsScreenLockDialog(
+            onOpenSettings = {
+                lock.needsScreenLockDismissed()
+                openScreenLockSettings(context)
+            },
+            onDismiss = lock::needsScreenLockDismissed,
+        )
+    }
 }
+
+/** App lock's switch was tapped on a phone without a screen lock. [inline]: as in [SignOutConfirmDialog]. */
+@Composable
+internal fun NeedsScreenLockDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit, inline: Boolean = false) = QsConfirmDialog(
+    title = AppLockText.needsTitle(AppLockMethod.Android),
+    body = AppLockText.needsBody(AppLockMethod.Android),
+    confirmLabel = AppLockText.OPEN_SETTINGS,
+    onConfirm = onOpenSettings,
+    onDismiss = onDismiss,
+    dismissLabel = AppLockText.CANCEL,
+    inline = inline,
+)
 
 /** Every sign-out asks first. [inline]: drawn in place (Paparazzi) instead of as a dialog window. */
 @Composable
@@ -194,6 +226,9 @@ fun AccountsScreen(
     onOpenFamily: () -> Unit = {},
     /** "Version 0.1.0 (292)", the screen's last line; null leaves it out. */
     versionText: String? = null,
+    /** App lock on this phone; null until read. */
+    appLock: Boolean? = false,
+    onSetAppLock: (Boolean) -> Unit = {},
     /** The Notifications row's trailing: "Off" when this phone can't show any of them, else null. */
     notificationsTrailing: String? = null,
     onOpenNotifications: () -> Unit = {},
@@ -273,6 +308,7 @@ fun AccountsScreen(
                 SettingsCard(
                     state, onAction, onOpenRules, onOpenCategories, onOpenFamily, notificationsTrailing, onOpenNotifications,
                     onOpenGettingStarted = onOpenGettingStarted, onOpenDevOptions = onOpenDevOptions.takeIf { devOptions },
+                    appLock = appLock, onSetAppLock = onSetAppLock,
                     // Right after the account section (a member has no Link button between them): the section's 24dp.
                     modifier = if (state.connections.isNotEmpty() && !showsLinkAnother) Modifier.padding(top = 12.dp) else Modifier,
                 )
@@ -478,6 +514,8 @@ internal fun SettingsCard(
     /** Null: no Developer options row. */
     onOpenDevOptions: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    appLock: Boolean? = false,
+    onSetAppLock: (Boolean) -> Unit = {},
 ) {
     val c = QsTheme.colors
     QsListCard(modifier) {
@@ -489,6 +527,17 @@ internal fun SettingsCard(
             description = stringResource(R.string.accounts_hide_balances_desc),
             enabled = state.hideBalances != null,
             icon = QsIcons.EyeOff,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        )
+        QsDivider()
+        // Per device. The system prompt comes first, and the switch moves only once it's verified.
+        QsLabeledSwitch(
+            label = AppLockText.TITLE,
+            checked = appLock == true,
+            onCheckedChange = onSetAppLock,
+            description = AppLockText.switchDescription(AppLockMethod.Android),
+            enabled = appLock != null,
+            icon = QsIcons.Lock,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         )
         QsDivider()

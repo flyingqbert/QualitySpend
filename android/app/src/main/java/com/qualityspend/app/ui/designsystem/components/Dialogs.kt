@@ -2,11 +2,14 @@ package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.DatePickerColors
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.qualityspend.app.core.applock.RegisterAppLockWindow
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
 /**
@@ -42,7 +46,24 @@ fun QsConfirmDialog(
         return
     }
     BasicAlertDialog(onDismissRequest = onDismiss) {
+        RegisterAppLockWindow()
         QsConfirmDialogCard(title, body, confirmLabel, onConfirm, onDismiss, dismissLabel, destructive)
+    }
+}
+
+/** Material's date picker window with our colors passed in: a wrapper only so that App lock can hide it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QsDatePickerDialog(
+    onDismiss: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit,
+    colors: DatePickerColors,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DatePickerDialog(onDismissRequest = onDismiss, confirmButton = confirmButton, dismissButton = dismissButton, colors = colors) {
+        RegisterAppLockWindow()
+        content()
     }
 }
 

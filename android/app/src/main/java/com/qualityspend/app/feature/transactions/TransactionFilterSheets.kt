@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.heightIn
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.ui.designsystem.components.QsDatePickerDialog
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsFilterChip
 import com.qualityspend.app.ui.designsystem.components.QsListCard
@@ -146,8 +146,8 @@ internal fun DateRangeDialog(initial: DateFilter.Range?, today: LocalDate?, onDi
         dividerColor = c.hairline,
     )
     val start = picker.selectedStartDateMillis
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
+    QsDatePickerDialog(
+        onDismiss = onDismiss,
         confirmButton = {
             QsTextButton(
                 stringResource(R.string.txns_date_range_apply),

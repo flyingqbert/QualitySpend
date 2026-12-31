@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
 /** Retirement balances from Plaid on Android (design/retirement-balances/plan.md §3, R2): the Balance sheet, ticks, Undo, Fix. */
 class RetirementLinkedViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private val plaid = PlaidLinkController(backend.connectionsRepo, CoroutineScope(Dispatchers.Main))
+    private val plaid by lazy { PlaidLinkController(backend.connectionsRepo, CoroutineScope(Dispatchers.Main)) }
 
     private fun TestScope.vm() =
         RetirementViewModel(backend.retirement, backend.clock, FakeHideBalances(false), backend.session, plaid, TimeZone.UTC).also { collect(it.state) }

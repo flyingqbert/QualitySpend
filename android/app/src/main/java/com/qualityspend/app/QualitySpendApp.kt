@@ -1,6 +1,7 @@
 package com.qualityspend.app
 
 import android.app.Application
+import com.qualityspend.app.core.applock.AppLifecycle
 import com.qualityspend.app.core.auth.SessionController
 import com.qualityspend.app.core.push.PushNotifier
 import com.qualityspend.app.di.AppScope
@@ -21,6 +22,8 @@ class QualitySpendApp : Application() {
             androidContext(this@QualitySpendApp)
             modules(sharedModule, appModule, viewModelsModule)
         }
+        // Before any Activity starts, so App lock sees every one.
+        registerActivityLifecycleCallbacks(AppLifecycle { get() })
         // Push channels (events.md §4.4): idempotent, so every start; they're never deleted.
         PushNotifier.createChannels(this)
         // Resolving SessionController builds the API client, which reads the device id from

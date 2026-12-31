@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MainActivity's two ComposeViews. Fixed and different: Compose keys each one's saved state by its view id. -->
+    <item name="app_content" type="id" />
+    <item name="app_lock" type="id" />
+</resources>

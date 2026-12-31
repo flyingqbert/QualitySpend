@@ -42,11 +42,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.core.auth.SignInMethod
-import com.qualityspend.app.ui.designsystem.components.IconTile
+import com.qualityspend.app.ui.designsystem.components.LogoTile
 import com.qualityspend.app.ui.designsystem.components.QsBottomSheet
 import com.qualityspend.app.ui.designsystem.components.QsInkButton
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
@@ -195,15 +194,6 @@ private fun openEmailApp(context: Context) {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         // No email app: nothing sensible to open; the sheet still explains what to do.
-    }
-}
-
-/** The app mark: ink tile with the pie glyph (same as web). */
-@Composable
-fun LogoTile(size: Dp = 56.dp) {
-    val c = QsTheme.colors
-    IconTile(size = size, shape = QsTheme.shapes.card, background = c.inverse, border = null) {
-        Icon(QsIcons.Budgets, contentDescription = null, tint = c.onInverse, modifier = Modifier.size(size * 30 / 56))
     }
 }
 

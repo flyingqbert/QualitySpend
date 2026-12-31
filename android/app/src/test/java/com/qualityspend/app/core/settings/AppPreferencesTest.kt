@@ -37,6 +37,12 @@ class AppPreferencesTest {
         assertEquals(false, withPrefs { prefs -> prefs.hideBalances.first { it != null } })
     }
 
+    @Test fun `App lock is null until read, off when unset, and persists`() {
+        assertEquals(listOf(null, false), withPrefs { it.appLock.take(2).toList() })
+        withPrefs { it.setAppLock(true) }
+        assertEquals(listOf(null, true), withPrefs { it.appLock.take(2).toList() })
+    }
+
     @Test fun `banks summary open is per screen, collapsed by default, and persists`() {
         val overview = com.qualityspend.shared.prefs.BanksScreen.Overview
         val accounts = com.qualityspend.shared.prefs.BanksScreen.Accounts

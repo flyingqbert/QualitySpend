@@ -3,8 +3,14 @@ package com.qualityspend.app.di
 import com.qualityspend.app.feature.bills.BillsViewModel
 import org.koin.core.module.dsl.viewModel
 import com.qualityspend.app.core.auth.DeleteAccount
+import android.os.SystemClock
 import com.qualityspend.app.BuildConfig
+import com.qualityspend.app.core.applock.AppLockController
+import com.qualityspend.app.core.applock.ScreenLockPrompts
+import com.qualityspend.app.core.applock.SystemScreenLockPrompts
+import com.qualityspend.app.core.applock.hasScreenLock
 import com.qualityspend.app.core.auth.AuthManager
+import com.qualityspend.app.core.auth.AuthState
 import com.qualityspend.app.core.auth.FirebaseAuthGateway
 import com.qualityspend.app.core.auth.SessionController
 import com.qualityspend.app.core.push.FirebasePushTokenSource
@@ -40,6 +46,7 @@ import com.qualityspend.shared.auth.DevicePlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
@@ -66,7 +73,21 @@ val appModule = module {
     single<com.qualityspend.app.core.settings.AccountGroupsStore> { get<AppPreferences>() }
     single<com.qualityspend.shared.prefs.BanksExpandedStore> { get<AppPreferences>() }
     single<com.qualityspend.shared.prefs.SpendingGraphStore> { get<AppPreferences>() }
+    single<com.qualityspend.shared.prefs.AppLockStore> { get<AppPreferences>() }
     single { AuthManager(get(), FirebaseAuthGateway.create(androidContext()), get(AppScope)) }
+    single {
+        val context = androidContext()
+        val auth = get<AuthManager>()
+        AppLockController(
+            store = get(),
+            // Unknown is a session still being restored, never "signed out".
+            signedIn = auth.state.map { s -> if (s == AuthState.Unknown) null else s is AuthState.SignedIn },
+            scope = get(AppScope),
+            hasScreenLock = { hasScreenLock(context) },
+            now = SystemClock::elapsedRealtime,
+        )
+    }
+    single<ScreenLockPrompts> { SystemScreenLockPrompts(get<AppLockController>().credentialAsk) }
     single<AuthProvider> { get<AuthManager>() }
     single<com.qualityspend.shared.prefs.PushTokenStore> { get<AppPreferences>() }
     single<com.qualityspend.shared.prefs.NotificationPermissionStore> { get<AppPreferences>() }
@@ -88,7 +109,7 @@ val appModule = module {
     single { SessionController(get(), get(), get(AppScope), get()) }
     single<SignOutThisDevice> { get<SessionController>() }
     single<DeleteAccount> { get<SessionController>() }
-    single { PlaidLinkController(get(), get(AppScope)) }
+    single { PlaidLinkController(get(), get(AppScope), appOpen = get<AppLockController>().open) }
     single { FamilyJoinRequests() }
     // Public bank logos: no auth header; resolved against the API base the connections came from (read off the main thread).
     single { BankLogoLoader.create(androidContext(), baseUrl = { get<ApiConfig>().baseUrl }) }

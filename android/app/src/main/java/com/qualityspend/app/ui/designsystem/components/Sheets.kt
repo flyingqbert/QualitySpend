@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.qualityspend.app.core.applock.RegisterAppLockWindow
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
@@ -82,6 +83,7 @@ fun QsBottomSheet(
             Box(Modifier.padding(top = 8.dp, bottom = 4.dp).size(width = 36.dp, height = 4.dp).clip(QsTheme.shapes.pill).background(c.hairline))
         },
     ) {
+        RegisterAppLockWindow()
         if (snackbar == null) {
             QsSheetContent(
                 title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel,

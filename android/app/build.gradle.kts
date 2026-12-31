@@ -144,6 +144,8 @@ dependencies {
     implementation(libs.firebase.messaging)
     // Notification actions (Mute, Mute all, Undo) run as WorkManager jobs, so they survive the process.
     implementation(libs.androidx.work.runtime.ktx)
+    // App lock's system prompt; already on the classpath through credentials.
+    implementation(libs.androidx.biometric)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)

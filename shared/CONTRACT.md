@@ -812,6 +812,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   like `DevOptionsUnlock`. Keep one value for the whole process, starting from `AppLock.Start` (Swift has no default
   arguments). `view` (`Waiting` plain ground / `SignedOut` / `Open` / `Covered` / `Locked`) is the only thing that decides
   what shows; hold notification taps, join links and Link tokens until it is `Open`.
+  - The signed-in shell isn't built until the first `Open`; after that it stays, hidden, while locked. On `SignedOut` with
+    `on == true`, keep the old screens hidden until Sign in has replaced them. Android does this; iOS must too.
   - Client event order (§3.2). Times come from a clock that ignores date changes and counts during sleep (Android
     `SystemClock.elapsedRealtime()`, iOS `ContinuousClock`; not `TimeSource.Monotonic`):
 
@@ -1087,8 +1089,8 @@ Per-device UI state whose contract is shared; each platform supplies only the st
 - `AppLockStore` (design/app-lock/mobile.md): whether App lock is on. `appLock: Flow<Boolean?>` (null until storage has
   been read; nothing stored = false) and `suspend setAppLock(on)`, key `app_lock`. Written only from `AppLockStep.save`.
   **Kept at sign-out**, so signing out and in again doesn't open the app. `MemoryAppLockStore(initial)` for tests and
-  previews (`null`, then `load(stored)`, plays a slow read). Android (AL2): `AppPreferences` (DataStore); iOS (AL3): a
-  `UserDefaults` implementation beside the other iosMain preference stores, same key. Neither is built yet. No web version.
+  previews (`null`, then `load(stored)`, plays a slow read). Android: `AppPreferences` (DataStore); iOS (AL3, not built yet): a
+  `UserDefaults` implementation beside the other iosMain preference stores, same key. No web version.
 
 ## Repositories (`shared.repo`)
 

@@ -9,11 +9,13 @@ for the repository interfaces.
 
 | Package | What's in it |
 |---|---|
-| `QualitySpendApp`, `MainActivity` | Koin start; the one Activity (edge-to-edge, email-link deep links) |
+| `QualitySpendApp`, `MainActivity` | Koin start; the one Activity (edge-to-edge, email-link deep links): a `FragmentActivity` (the biometric library needs one) with two ComposeViews, the app and App lock's screen |
 | `di/` | `appModule` (AuthProvider, DeviceInfo, ApiConfig, app services) and `viewModelsModule` |
 | `navigation/` | `Routes.kt` (type-safe routes + the 4 tabs), `AppNavHost`, `AppRoot` (sign-in gate, Scaffold, tab bar, snackbar host), `AppShellViewModel` (review badge) |
 | `core/auth/` | `AuthManager` (Firebase + debug dev user; implements shared `AuthProvider`), `FirebaseAuthGateway`, `SessionController` (server session ↔ local sign-out) |
 | `core/push/` | Push, N2 (token registration only; display, channels and the recipient guard come in N3): `PushTokenSync` (calls shared `PushTokenRegistrar` from `SessionController`: `signedIn(Me.deviceId)` after sign-in and on every start, `unregister()` on "Sign out of this device", `signedOut()` first at every local sign-out, which also deletes the token at FCM), `FirebasePushTokenSource` (`FirebaseMessaging` token; null without `google-services.json`, so everything is skipped), `QsMessagingService` (only `onNewToken`; incoming messages are dropped). The manifest removes the `POST_NOTIFICATIONS` permission firebase-messaging merges in until N3 |
+| `core/applock/` | App lock (design/app-lock/mobile.md §3, §6.2; the rules and words are shared `AppLock` / `AppLockText`). `AppLockController` (Koin single, main thread): the one `AppLock` for the process, fed in CONTRACT.md's event order; it saves the setting, opens the prompt, times a leftover ask, and exposes `open`, which held arrivals wait for. `AppLifecycle` counts our started Activities (Plaid Link on top or a rotation isn't leaving). `ScreenLockPrompt` / `SystemScreenLockPrompt`: one library prompt at a time (androidx.biometric 1.1.0 on API 28+; the phone's credential screen on 26-27 and when the library is stuck); it lives in the Activity's ViewModel store, and the credential screen's ask number in the controller. `AppLockWindows` hides the app view and every sheet and dialog window |
+| `feature/applock/` | `AppLockScreen` (Sign in's layout; stateless) and `AppLockRoute`, drawn in MainActivity's second ComposeView, over the hidden app |
 | `core/images/` | `BankLogoLoader` (bank logos: no-auth OkHttp client + disk and memory caches; see Design system rules) |
 | `core/plaid/` | `rememberPlaidLinkLauncher` (Plaid Link via Activity Result API), `PlaidLinkController` (link/fix flow shared by Overview and Accounts; its result is a `UiMessage`) |
 | `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name. Per-device prefs whose contract lives in shared `prefs/` (`BanksExpandedStore`, key "banks_expanded": Overview and Accounts remember the connected banks summary open per screen; `PushTokenStore`, the registered push token; `PendingGuidesStore`, walkthroughs left whose seen the server hasn't confirmed, per person) get their DataStore backing in `AppPreferences`, bound in `AppModule` (`PendingGuidesBindingTest`) |
@@ -86,6 +88,14 @@ Rules:
   for new code), never re-applied from the Route: a `LaunchedEffect(arg)` re-runs whenever the
   destination recomposes (e.g. back from a detail) and would undo what the user changed. Month args
   are `YearMonth.toString()` / `YearMonth.parse()`.
+- **Windows only through `QsBottomSheet` (`FeatureSheet`), `QsConfirmDialog` and `QsDatePickerDialog`.** App lock hides every
+  window behind the lock, so it has to know each one: these call `RegisterAppLockWindow()` in their content. Never use a raw
+  `Dialog`, `Popup`, `DropdownMenu`, tooltip or `ModalBottomSheet` (`AppLockWindowGuardTest` fails). A new kind of window goes
+  in `Dialogs.kt` or `Sheets.kt` and registers too.
+- **Anything that opens a screen by itself waits for `AppLockController.open`** (notification routes, join links, Link tokens).
+  Hold it where it is used (`awaitOpen()` in `AppRoot`'s effects), not where it is stored: Getting started must still see that
+  something is waiting. The exception is the Plaid Link token: four screens launch Link, so `PlaidLinkController` holds it
+  and reads as still preparing until then.
 - **Sheets over screens** when it saves a step (pickers, short forms): `FeatureSheet(title, onDismiss,
   asSheet)`. It's a real `QsBottomSheet` in the app and renders inline (`asSheet = false`) in previews
   and Paparazzi, from the same code.

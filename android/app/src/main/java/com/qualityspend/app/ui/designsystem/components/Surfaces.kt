@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
 /**
@@ -122,4 +124,13 @@ fun IconTile(
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+/** The app mark: ink tile with the pie glyph (same as web). */
+@Composable
+fun LogoTile(size: Dp = 56.dp) {
+    val c = QsTheme.colors
+    IconTile(size = size, shape = QsTheme.shapes.card, background = c.inverse, border = null) {
+        Icon(QsIcons.Budgets, contentDescription = null, tint = c.onInverse, modifier = Modifier.size(size * 30 / 56))
+    }
 }
