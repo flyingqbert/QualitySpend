@@ -104,7 +104,7 @@ The no-screen-lock state stays closed on purpose. Failing open would silently dr
 | Event | Android | iOS | Effect |
 |---|---|---|---|
 | `left(now)` | Last of our activities stopped, not a rotation | `didEnterBackground` | Records the time. View is `Covered` |
-| `returned(now)` | First of our activities started | `willEnterForeground` | 60 s or more, or a negative time: `Locked`. Less: `Open`. Resets `askWhenActive` to true. **Does nothing without a `left` before it** |
+| `returned(now)` | First of our activities started | `willEnterForeground` | 60 s or more, or a negative time: `Locked`. Less: `Open`. Resets `askWhenActive` to true, except after an answer given while away (below). **Does nothing without a `left` before it** |
 | `active()` | `MainActivity` resumed | `didActivate` | Asking is allowed |
 | `inactive()` | `MainActivity` paused | `willDeactivate` | Asking isn't allowed. Never locks |
 | `closed()` | `MainActivity` destroyed while finishing | n/a (the process ends) | `Locked`, asking cleared |
@@ -124,16 +124,16 @@ activity is in front, `MainActivity` isn't resumed, so the prompt waits for it.
 | Answer | Clears `asking` | Asks again by itself |
 |---|---|---|
 | Verified | yes, and unlocks | no |
-| Cancelled, LockedOut, Failed, NoScreenLock | yes | No, until the next `returned` |
+| Cancelled, LockedOut, Failed, NoScreenLock | yes | No, until the next `returned`. If it arrives while away, that one return doesn't count |
 | Interrupted (the system closed the prompt) | yes | Only if the app was left while asking. Works whether it arrives before or after `returned` |
 | None within 500 ms, for an ask left over from before the return | yes, through `noAnswer` | yes |
 
 - **The 500 ms check is only for a leftover ask [M-5b].** `returned` copies the number of an ask already outstanding into
   `staleAskId`. `active()` starts the timer only if that is set, and `noAnswer(staleAskId)` does nothing if the number has
-  changed. A prompt raised by the return itself is never timed, however long the person takes. Rotation never sets it.
+  changed or the app isn't active; the timer starts again on the next `active()`. A prompt raised by the return itself is never timed, however long the person takes. Rotation never sets it.
 - An unanswered or interrupted Turn on or Turn off is dropped, and the switch stays as it was.
 - Tapping **Unlock** always starts a new ask. An old prompt is closed first (§6.2).
-- Closing the credential screen on API 26–28 also leaves and returns, but reports Cancelled, so it can't loop. If a launcher
+- Closing the credential screen on API 26–28 also leaves and returns, but reports Cancelled, before or after `returned`, so it can't loop. If a launcher
   tap destroys that screen, Android reports Cancelled (one tap on Unlock) or nothing (asked again after 500 ms).
 
 ### 3.3 Sign-out and new accounts [M-4]
@@ -220,7 +220,7 @@ data class AppLock(
     val on: Boolean? = null,               // null until read
     val signedIn: Boolean? = null,         // null until auth is known [M-4]
     val unlocked: Boolean = false,         // in memory only, so a new process starts locked
-    val place: AppLockPlace = Inactive,
+    val place: AppLockPlace = AppLockPlace.Inactive,
     val leftAtMillis: Long? = null,
     val asking: AppLockAsk? = null,
     val askId: Int = 0,
@@ -228,28 +228,37 @@ data class AppLock(
     val staleAskId: Int? = null,           // set by returned(), cleared by any answer or ask()
     val askWhenActive: Boolean = true,
     val note: AppLockAnswer? = null,
+    val switchPrompt: Boolean = false,     // set by ask(TurnOn/TurnOff) until active() or left(), even once answered [M-7]
+    val endedAway: Boolean = false,        // the ask ended while away: the next returned() doesn't ask again
+    val signInWithoutScreenLock: AppLockMethod? = null,   // sign-in before the setting was read: loaded() turns it off
 ) {
     val view: AppLockView                  // Waiting while signedIn is null, or signed in and `on` is null
     val shouldAsk: Boolean
-    val coversWhenInactive: Boolean        // iOS: on, signed in, Inactive, and not asking TurnOn or TurnOff [M-7]
-    fun loaded(on: Boolean): AppLock
-    fun auth(signedIn: Boolean, hasScreenLock: Boolean): AppLockStep   // restore or sign-in, decided here
+    val coversWhenInactive: Boolean        // iOS: on, signed in, Inactive, and not our own TurnOn or TurnOff prompt [M-7]
+    fun loaded(on: Boolean): AppLockStep   // a step, because it can settle a sign-in that came first (§3.3)
+    // restore or sign-in, decided here; `method` picks the snackbar's words
+    fun auth(signedIn: Boolean, hasScreenLock: Boolean, method: AppLockMethod): AppLockStep
     fun left(nowMillis: Long): AppLock
     fun returned(nowMillis: Long): AppLock
     fun active(): AppLock
     fun inactive(): AppLock
     fun closed(): AppLock
     fun ask(ask: AppLockAsk): AppLock      // next askId
-    fun answered(askId: Int, answer: AppLockAnswer): AppLockStep
-    fun noAnswer(askId: Int): AppLock
-    companion object { const val AWAY_MILLIS = 60_000L; const val LATE_ANSWER_MILLIS = 500L }
+    fun answered(askId: Int, answer: AppLockAnswer): AppLockStep   // ignored if nothing is asked or the id is old
+    fun noAnswer(askId: Int): AppLock      // only while active
+    companion object { const val AWAY_MILLIS = 60_000L; const val LATE_ANSWER_MILLIS = 500L; val Start = AppLock() }
 }
-/** [save]: write the setting. [snackbar]: show it. */
-data class AppLockStep(val next: AppLock, val save: Boolean? = null, val snackbar: String? = null)
+/** [save]: write the setting. [snackbar]: show it. [needsScreenLock]: show the "Set a screen lock first" dialog (frame I). */
+data class AppLockStep(
+    val next: AppLock, val save: Boolean? = null, val snackbar: String? = null, val needsScreenLock: Boolean = false,
+)
 
 enum class AppLockMethod { Android, FaceId, TouchId, Passcode }
-object AppLockText { /* §4 */ }
+object AppLockText { /* §4; words that differ by platform take an AppLockMethod */ }
 ```
+`answered` takes no method: its snackbar is the same on both platforms, and the note is stored as an answer and worded by
+`AppLockText.note(answer, method)`.
+
 Documented in `CONTRACT.md` › Preferences and Display logic. App lock itself needs no backend or API change. `web.md` W1
 (server only) does touch phones: a new device ID with a sign-in older than 10 minutes gets `device_signed_out`, which both apps
 already answer by going to Sign in.
@@ -328,8 +337,8 @@ asynchronously, and has one callback with no number. So `ScreenLockPrompt` keeps
     Link never starts under the cover; a Link already open stays presented and keeps its handler **[M-6]**.
   - While it shows, the app window sets `accessibilityElementsHidden`. When locked, editing ends so the keyboard closes.
 - It shows on `willDeactivate`, before the app switcher picture is taken, and goes on `didActivate` if still open.
-- **Not for our own prompts [M-7].** Verifying the switch also makes the scene inactive. `coversWhenInactive` is false while
-  asking Turn on or Turn off, so the logo doesn't flash over Accounts. Going to the background still covers.
+- **Not for our own prompts [M-7].** Verifying the switch also makes the scene inactive. `coversWhenInactive` is false from
+  asking Turn on or Turn off until the scene is active again, even if the answer comes first, so the logo doesn't flash over Accounts. Going to the background still covers.
 - `PushCenter`'s own permission request skips the inactive cover, not the background one.
 - `MainTabs` isn't built until the first unlock. Router calls from `PushCenter` and invite links wait in `AppLockModel`.
 - **Reinstall [M-9].** `AuthManager.init` restores the session from Firebase, which keeps it in the Keychain. That survives

@@ -808,6 +808,48 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
+- App lock (design/app-lock/mobile.md §3–4; Android and iOS, no web version): `display/AppLock`, an immutable state machine
+  like `DevOptionsUnlock`. Keep one value for the whole process, starting from `AppLock.Start` (Swift has no default
+  arguments). `view` (`Waiting` plain ground / `SignedOut` / `Open` / `Covered` / `Locked`) is the only thing that decides
+  what shows; hold notification taps, join links and Link tokens until it is `Open`.
+  - Client event order (§3.2). Times come from a clock that ignores date changes and counts during sleep (Android
+    `SystemClock.elapsedRealtime()`, iOS `ContinuousClock`; not `TimeSource.Monotonic`):
+
+    | Call | Android | iOS |
+    |---|---|---|
+    | `loaded(on)` | each distinct non-null `AppLockStore.appLock` (`distinctUntilChanged`) | same |
+    | `auth(signedIn, hasScreenLock, method)` | auth known, then each change. Never report "signed out" while the session is still being restored: the next "signed in" would count as a sign-in | same |
+    | `returned(now)` | first of our activities started | `willEnterForeground` |
+    | `active()` | `MainActivity` resumed | `didActivate` |
+    | `inactive()` | `MainActivity` paused | `willDeactivate` |
+    | `left(now)` | last of our activities stopped, not a rotation | `didEnterBackground` |
+    | `closed()` | `MainActivity` destroyed while finishing | n/a |
+
+    A trip away is `inactive`, `left`, `returned`, `active`. `returned` without a `left` (cold start) does nothing, and
+    `active` / `inactive` do nothing between `left` and `returned`. 60 s away or a negative time locks.
+  - Make every call on the main thread; iOS's `LAContext` reply arrives on another one, so hop first.
+  - After every call: if `shouldAsk`, call `ask(AppLockAsk.Unlock)`, then open the prompt with the new `askId`. The Unlock
+    button and the switch (`TurnOn` / `TurnOff`) call `ask` themselves, and a new ask replaces the old one.
+    With no screen lock, a switch tap still calls `ask`, then `answered(askId, NoScreenLock)` without opening a prompt.
+  - Hand the prompt's end to `answered(askId, answer)` with the number it was opened with. An answer to an old ask, or to
+    one already answered, does nothing. Report it after `returned` when closing the prompt also brings the app back: a
+    `Verified` sent while away is still timed from `left`.
+    `askId` restarts at 0 in a new process: drop a result restored after process death, never match it by number.
+  - The credential-screen loop: the prompt can itself leave the app, so ask, `left`, Cancelled, `returned`, `active` would
+    ask again on every cancel. The model stops it: after Cancelled, LockedOut, Failed or NoScreenLock while away, that one
+    `returned` doesn't ask by itself; the next trip does. Interrupted still asks again.
+  - After `active()`, if `staleAskId` is set, wait `LATE_ANSWER_MILLIS` (500 ms), then `noAnswer(thatId)`. Never time any other ask.
+    `noAnswer` does nothing unless active: cancel the timer on `inactive()` and start it again on the next `active()`.
+  - `loaded`, `auth` and `answered` return `AppLockStep(next, save, snackbar, needsScreenLock)`: keep `next`, write `save` to the
+    store if not null, show `snackbar` if not null, and show the "Set a screen lock first" dialog if `needsScreenLock`.
+    The switch shows `on`, so it moves only after `Verified`.
+  - iOS covers the window when `view` is `Covered` or `Locked`, or `coversWhenInactive`. That stays false
+    for our own Turn on / Turn off prompt until `active()` or `left()`, whichever side of `didActivate` the answer lands
+    on. `PushCenter`'s notification permission request also skips the inactive cover (the app's own check), never `Covered`.
+  - `note == NoScreenLock` replaces Unlock with Open Settings and Sign out (iOS: Sign out only).
+  - Words: `AppLockText`, by `AppLockMethod` (`Android`, `FaceId`, `TouchId`, `Passcode`) where the platforms differ;
+    `note(lock.note, method)` is the lock screen's note.
+
 ### Walkthroughs (Bills' "How to use Bills", Getting started; design/onboarding/plan.md §1.1–1.4, §7.1)
 
 - Guide ids: `Me.GUIDE_BILLS` ("bills"), `Me.GUIDE_WELCOME` ("welcome", Android and iOS), `Me.GUIDE_WELCOME_WEB`
@@ -1042,6 +1084,11 @@ Per-device UI state whose contract is shared; each platform supplies only the st
   person's next sign-in). `MemoryPendingGuidesStore(initial)` for tests (`all` is the whole map; pass the same one to a
   new repository to "restart"). Android: `AppPreferences` (DataStore string set); iOS: `UserDefaults`; web:
   `localStorage`; same key. Until the app's Koin module provides one, `sharedModule` uses a `MemoryPendingGuidesStore`.
+- `AppLockStore` (design/app-lock/mobile.md): whether App lock is on. `appLock: Flow<Boolean?>` (null until storage has
+  been read; nothing stored = false) and `suspend setAppLock(on)`, key `app_lock`. Written only from `AppLockStep.save`.
+  **Kept at sign-out**, so signing out and in again doesn't open the app. `MemoryAppLockStore(initial)` for tests and
+  previews (`null`, then `load(stored)`, plays a slow read). Android (AL2): `AppPreferences` (DataStore); iOS (AL3): a
+  `UserDefaults` implementation beside the other iosMain preference stores, same key. Neither is built yet. No web version.
 
 ## Repositories (`shared.repo`)
 
