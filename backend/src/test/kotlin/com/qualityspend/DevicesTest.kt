@@ -378,4 +378,60 @@ class DevicesTest {
         device("matt", "matt-web-0001", "web").get("/v1/me")
         assertNotNull(s.users.touchDevice(personId("matt"), "matt-web-0002", "matt web", "web", null, isDevUser = true))
     }
+
+    // ---------- the last sign-out is remembered ----------
+
+    @Test fun `a copied session stays out after the person signs in again on the same device`() = apiTest { s ->
+        val me = device("matt", "matt-web-0001", "web")
+        me.get("/v1/me")
+        val person = personId("matt")
+        val copied = Instant.now().minusSeconds(120)
+        assertNotNull(s.touch(person, "matt-web-laptop", copied))
+        me.delete("/v1/devices/${deviceId("matt-web-laptop")}")
+
+        val again = Instant.now().plusSeconds(1)
+        assertNotNull(s.touch(person, "matt-web-laptop", again))
+        assertNull(s.touch(person, "matt-web-laptop", copied), "same device id")
+        assertNull(s.touch(person, "matt-web-laptop", null), "no sign-in time")
+        assertNull(s.touch(person, "matt-web-another", copied), "new device id")
+        // The copy's attempts change nothing for the real session.
+        assertFalse(revoked("matt-web-laptop"))
+        assertNotNull(s.touch(person, "matt-web-laptop", again))
+
+        // Signed out a second time: both older sessions are out.
+        me.delete("/v1/devices/${deviceId("matt-web-laptop")}")
+        assertNotNull(s.touch(person, "matt-web-laptop", Instant.now().plusSeconds(2)))
+        assertNull(s.touch(person, "matt-web-laptop", copied))
+    }
+
+    @Test fun `an idle sign-out is remembered too, marked or not`() = apiTest { s ->
+        val old = Instant.now().minusSeconds(200L * 86_400)
+        val (person, client) = idleDevice()
+        assertNotNull(s.touch(person, client, Instant.now()))
+        assertNull(s.touch(person, client, old), "re-admitted before anything marked it")
+
+        idleFor(client, "61 days")
+        assertNull(s.touch(person, client, old))
+        assertTrue(revoked(client))
+        assertNotNull(s.touch(person, client, Instant.now()))
+        assertNull(s.touch(person, client, old), "re-admitted after it was marked")
+    }
+
+    @Test fun `a request racing a sign-out never undoes it`() = apiTest { s ->
+        device("matt", "matt-web-0001", "web").get("/v1/me")
+        val person = personId("matt")
+        val auth = Instant.now()
+        val id = assertNotNull(s.touch(person, "matt-web-0002", auth))
+        repeat(50) { i ->
+            // Quiet for 10 minutes, so each request wants to write its activity.
+            db.txBlocking {
+                update("UPDATE devices SET revoked_at = NULL, last_active_at = now() - interval '10 minutes' WHERE id = ?", id)
+            }
+            coroutineScope {
+                (List(4) { async(Dispatchers.IO) { s.touch(person, "matt-web-0002", auth); Unit } } +
+                    async(Dispatchers.IO) { s.users.revokeDevice(person, id) }).awaitAll()
+            }
+            assertTrue(revoked("matt-web-0002"), "iteration $i: still signed out")
+        }
+    }
 }

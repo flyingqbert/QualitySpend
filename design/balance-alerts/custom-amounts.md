@@ -230,7 +230,7 @@ UPDATE accounts SET credit_alert_off = true
   DTOs take any cents from $0.01 to $1,000,000, and every V34 list (shared `lowBalanceList`, web `balanceAlerts.ts`,
   iOS via shared) shows an off-list level as an extra checked row (`Below $300.50`). A test pins that (§9); no guard
   needed.
-- **V36, a later release** (after a week in production, old Android updated): drop `credit_alert_percent`, its shadow
+- **V37 or later, a later release** (V36 went to device sign-outs) (after a week in production, old Android updated): drop `credit_alert_percent`, its shadow
   writes, reconcile's percent branches and the legacy PATCH field.
 
 ### 5.2 API

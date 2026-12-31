@@ -324,7 +324,8 @@ sealed interface AppError {
   DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere, or was idle
                        //   DevicePolicy.IDLE_DAYS (60)+ days → Sign in; a fresh sign-in re-admits it. Also: a device
                        //   id the server hasn't seen, whose sign-in is over 10 minutes old or from before the
-                       //   person's latest device sign-out (a copied session can't return under a new id)
+                       //   person's latest device sign-out (a copied session can't return under a new id).
+                       //   A known device's sign-in must be newer than that device's own last sign-out
   AccountDeleted       // code account_deleted → the account was deleted (here or elsewhere) → Sign in
   NotInvited           // 403 not_invited → sign-up is invite-only and this email isn't on ALLOWED_EMAILS → Sign in
   NeedsReauth(itemId)  // code needs_reauth → show "Fix connection"

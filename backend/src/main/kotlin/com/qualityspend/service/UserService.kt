@@ -121,7 +121,8 @@ class UserService(
      *
      * A device id we've never seen is chosen by the caller, so it proves nothing: it's admitted only right after a
      * real sign-in ([mayAddDevice]), else null too. Otherwise a copied session that was signed out could come back
-     * under a new id.
+     * under a new id. Under its old id it stays out as well, even once the person signs in there again: the last
+     * sign-out is remembered, and every request's sign-in must be newer.
      */
     suspend fun touchDevice(
         userId: UUID,
@@ -131,14 +132,14 @@ class UserService(
         authTime: Instant?,
         isDevUser: Boolean = false,
     ): UUID? = db.tx {
-        data class Row(val id: UUID, val revokedAt: Instant?, val idleSince: Instant?)
+        data class Row(val id: UUID, val revokedAt: Instant?, val lastSignedOutAt: Instant?, val idleSince: Instant?)
         val existing = one(
-            """SELECT id, revoked_at,
+            """SELECT id, revoked_at, last_signed_out_at,
                       CASE WHEN last_active_at <= now() - make_interval(hours => ?)
                            THEN last_active_at + make_interval(hours => ?) END AS idle_since
                FROM devices WHERE user_id = ? AND client_device_id = ?""",
             idleHours, idleHours, userId, clientDeviceId,
-        ) { Row(it.uuid("id"), it.instantOrNull("revoked_at"), it.instantOrNull("idle_since")) }
+        ) { Row(it.uuid("id"), it.instantOrNull("revoked_at"), it.instantOrNull("last_signed_out_at"), it.instantOrNull("idle_since")) }
         val signedOutAt = existing?.let { it.revokedAt ?: it.idleSince }
 
         when {
@@ -166,15 +167,29 @@ class UserService(
                 null
             }
 
-            else -> {
-                // A fresh sign-in after a sign-out re-admits the device. Activity is written at most every ACTIVE_NOW.
-                // Re-admitted, it has no push token (an idle row may still hold one): the app registers again.
+            // Signed in here now, but with a session from before the last sign-out: a copy of the old one.
+            existing.lastSignedOutAt != null && !isDevUser &&
+                (authTime == null || !authTime.isAfter(existing.lastSignedOutAt)) -> null
+
+            // A fresh sign-in after a sign-out re-admits the device and remembers that sign-out. It has no push token
+            // (an idle row may still hold one): the app registers again.
+            signedOutAt != null -> {
                 update(
-                    """UPDATE devices SET revoked_at = NULL, display_name = ?, platform = ?, last_active_at = now(),
-                           push_token = CASE WHEN ? THEN NULL ELSE push_token END
-                       WHERE id = ? AND (revoked_at IS NOT NULL OR last_active_at < now() - make_interval(secs => ?)
-                                         OR display_name <> ?)""",
-                    name, platform, signedOutAt != null, existing.id, DevicePolicy.ACTIVE_NOW.inWholeSeconds.toDouble(), name,
+                    """UPDATE devices SET revoked_at = NULL, last_signed_out_at = GREATEST(last_signed_out_at, revoked_at, ?),
+                           display_name = ?, platform = ?, last_active_at = now(), push_token = NULL
+                       WHERE id = ?""",
+                    signedOutAt, name, platform, existing.id,
+                )
+                existing.id
+            }
+
+            else -> {
+                // Activity is written at most every ACTIVE_NOW, and never on a device signed out since it was read above.
+                update(
+                    """UPDATE devices SET display_name = ?, platform = ?, last_active_at = now()
+                       WHERE id = ? AND revoked_at IS NULL
+                         AND (last_active_at < now() - make_interval(secs => ?) OR display_name <> ?)""",
+                    name, platform, existing.id, DevicePolicy.ACTIVE_NOW.inWholeSeconds.toDouble(), name,
                 )
                 existing.id
             }
@@ -187,7 +202,7 @@ class UserService(
      */
     private fun Tx.mayAddDevice(userId: UUID, authTime: Instant?): Boolean {
         if (authTime == null || authTime.isBefore(clock.instant().minus(NEW_DEVICE_SIGN_IN))) return false
-        val lastSignOut = one("SELECT max(revoked_at) AS at FROM devices WHERE user_id = ?", userId) { it.instantOrNull("at") }
+        val lastSignOut = one("SELECT max(GREATEST(revoked_at, last_signed_out_at)) AS at FROM devices WHERE user_id = ?", userId) { it.instantOrNull("at") }
         return lastSignOut == null || authTime.isAfter(lastSignOut)
     }
 
