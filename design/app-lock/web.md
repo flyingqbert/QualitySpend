@@ -39,7 +39,7 @@ The website's half of "fingerprint at launch". The phones are in `mobile.md`. Mo
 
 **Fix:** an unknown device ID is admitted only if the token's `auth_time` is at most 10 minutes old. Refreshing a token doesn't change `auth_time`, so an old session can't invent devices; a real sign-in is always fresh. A refusal is the existing 401 `device_signed_out`, which every client already handles by going to Sign in.
 
-**Built Dec 31, 2026, not deployed.** The sign-in must also be newer than the person's latest device sign-out, so a session signed out within its first 10 minutes stays out too. And each device remembers its last sign-out (V36, `devices.last_signed_out_at`): signing in again on that browser no longer lets a copy of the old session, with the same device ID, back in.
+**Built and deployed Dec 31, 2026.** The sign-in must also be newer than the person's latest device sign-out, so a session signed out within its first 10 minutes stays out too. And each device remembers its last sign-out (V36, `devices.last_signed_out_at`): signing in again on that browser no longer lets a copy of the old session, with the same device ID, back in.
 
 - **Effect on current apps:** none for signed-in devices. A phone that keeps its Firebase session but gets a new device ID (an iOS reinstall can do this) signs in once more.
 - **It also logs** whether `Origin` and `Sec-Fetch-Site` arrived (yes/no, never the values), for §8.3: one `browser-headers` line per platform, browser, read or write, and combination, once per server instance.
